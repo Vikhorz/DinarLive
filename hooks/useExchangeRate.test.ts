@@ -1,0 +1,82 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useExchangeRate } from './useExchangeRate';
+import type { ExchangeRateData } from '../types';
+
+const rate: ExchangeRateData = {
+  iqd: 1500,
+  centralBankRate: 1320,
+  cities: { sulaymaniyah: 1500, erbil: 1490, duhok: 1480 },
+  eurPerUsd: 0.92,
+  tryPerUsd: 32,
+  gbpPerUsd: 0.79,
+  irtPerUsd: 42000,
+  updated: '2026-12-08T10:00:00.000Z',
+};
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+afterEach(() => {
+  localStorage.clear();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('useExchangeRate snapshot timestamps', () => {
+  it('preserves the API snapshot time separately from the browser refresh time', async () => {
+    const now = Date.parse('2026-12-08T12:00:00.000Z');
+    const fetchedAt = '2026-12-08T11:59:58.123+00:00';
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        rate,
+        sources: [],
+        rateHistory: [],
+        fetchedAt,
+      }),
+    });
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useExchangeRate());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.snapshotFetchedAt).toBe(fetchedAt);
+    expect(localStorage.getItem('dinarLive_cachedFetchedAt')).toBe(fetchedAt);
+    expect(localStorage.getItem('dinarLive_lastRefresh')).toBe(String(now));
+  });
+
+  it('migrates a cached legacy snapshot time from rate.updated', async () => {
+    const now = Date.parse('2026-12-08T12:00:00.000Z');
+    localStorage.setItem('dinarLive_cachedRate', JSON.stringify(rate));
+    localStorage.setItem('dinarLive_lastRefresh', String(now));
+    const fetchMock = vi.fn();
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useExchangeRate());
+    await act(async () => {});
+
+    expect(result.current.snapshotFetchedAt).toBe(rate.updated);
+    expect(localStorage.getItem('dinarLive_cachedFetchedAt')).toBe(rate.updated);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('prefers the preserved snapshot time over the cached rate update time', async () => {
+    const now = Date.parse('2026-12-08T12:00:00.000Z');
+    const fetchedAt = '2026-12-08T11:45:00.000Z';
+    localStorage.setItem('dinarLive_cachedRate', JSON.stringify(rate));
+    localStorage.setItem('dinarLive_cachedFetchedAt', fetchedAt);
+    localStorage.setItem('dinarLive_lastRefresh', String(now));
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    vi.stubGlobal('fetch', vi.fn());
+
+    const { result } = renderHook(() => useExchangeRate());
+    await act(async () => {});
+
+    expect(result.current.snapshotFetchedAt).toBe(fetchedAt);
+    expect(localStorage.getItem('dinarLive_cachedFetchedAt')).toBe(fetchedAt);
+  });
+});

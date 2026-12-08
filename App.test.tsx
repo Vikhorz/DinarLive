@@ -22,6 +22,7 @@ beforeEach(() => {
     refetch: vi.fn(),
     rateHistory: [],
     cooldownSeconds: 0,
+    snapshotFetchedAt: null,
   });
 });
 

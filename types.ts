@@ -91,6 +91,10 @@ export interface Translation {
   secondsAgo: (seconds: number) => string;
   minutesAgo: (minutes: number) => string;
   hoursAgo: (hours: number) => string;
+  rateSnapshotAge: (age: string) => string;
+  snapshotGeneratedAt: (date: string) => string;
+  snapshotOlder: string;
+  snapshotAgeUnknown: string;
   calculatorTitle: string;
   amountPlaceholder: string;
   amount: string;

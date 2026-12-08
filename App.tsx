@@ -86,7 +86,7 @@ const SnapshotCard: React.FC<{ title: string; value: string; subtitle: string; t
 );
 
 export default function App(): React.ReactElement {
-  const { rate, sources, loading, error, refetch, rateHistory, cooldownSeconds } = useExchangeRate();
+  const { rate, sources, loading, error, refetch, rateHistory, cooldownSeconds, snapshotFetchedAt } = useExchangeRate();
 
   const [activePage, setActivePage] = useState<AppPage>('home');
   const [language, setLanguage] = useLanguage();
@@ -405,7 +405,7 @@ export default function App(): React.ReactElement {
                 {rate && (
                   <div className="theme-surface-card theme-border theme-shadow-soft rounded-lg border p-5 sm:p-6">
                     <div className="theme-surface-muted theme-border rounded-lg border p-4">
-                      <LastUpdated date={rate.updated} loading={loading} t={t} onRefresh={handleManualRefresh} cooldownSeconds={cooldownSeconds} />
+                      <LastUpdated snapshotFetchedAt={snapshotFetchedAt} loading={loading} t={t} />
                     </div>
 
                     <Footer

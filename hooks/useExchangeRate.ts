@@ -14,6 +14,7 @@ const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 3000;
 
 const CACHED_RATE_KEY = 'dinarLive_cachedRate';
+const CACHED_FETCHED_AT_KEY = 'dinarLive_cachedFetchedAt';
 const CACHED_SOURCES_KEY = 'dinarLive_cachedSources';
 const CACHED_HISTORY_KEY = 'dinarLive_cachedHistory';
 const LAST_REFRESH_KEY = 'dinarLive_lastRefresh';
@@ -91,6 +92,16 @@ export const useExchangeRate = () => {
     return getInitialState<ExchangeRateData>(CACHED_RATE_KEY);
   });
 
+  const [snapshotFetchedAt, setSnapshotFetchedAt] = useState<string | null>(() => {
+    if (!isCacheValid()) return null;
+
+    const storedFetchedAt = localStorage.getItem(CACHED_FETCHED_AT_KEY);
+    if (storedFetchedAt !== null) return storedFetchedAt;
+
+    const cachedRate = getInitialState<ExchangeRateData>(CACHED_RATE_KEY);
+    return typeof cachedRate?.updated === 'string' ? cachedRate.updated : null;
+  });
+
   const [sources, setSources] = useState<GroundingChunk[]>(() => {
     if (!isCacheValid()) return [];
     return getInitialState<GroundingChunk[]>(CACHED_SOURCES_KEY) || [];
@@ -130,6 +141,12 @@ export const useExchangeRate = () => {
   }, [updateCooldown]);
 
   useEffect(() => {
+    if (snapshotFetchedAt !== null && localStorage.getItem(CACHED_FETCHED_AT_KEY) === null) {
+      localStorage.setItem(CACHED_FETCHED_AT_KEY, snapshotFetchedAt);
+    }
+  }, [snapshotFetchedAt]);
+
+  useEffect(() => {
     return () => {
       isMountedRef.current = false;
       if (cooldownTimerRef.current) clearInterval(cooldownTimerRef.current);
@@ -152,6 +169,9 @@ export const useExchangeRate = () => {
     if (!isValidRate(payload?.rate)) {
       throw new Error('Rates API returned an invalid payload');
     }
+    if (typeof payload?.fetchedAt !== 'string' || !Number.isFinite(Date.parse(payload.fetchedAt))) {
+      throw new Error('Rates API returned an invalid snapshot timestamp');
+    }
 
     const nextRate = payload.rate;
     const nextSources = Array.isArray(payload.sources) ? payload.sources : [];
@@ -161,6 +181,7 @@ export const useExchangeRate = () => {
       nextRate,
       nextSources,
       nextHistory,
+      nextFetchedAt: payload.fetchedAt,
     };
   }, []);
 
@@ -174,14 +195,16 @@ export const useExchangeRate = () => {
   const runFetchWithRetries = useCallback(async () => {
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       try {
-        const { nextRate, nextSources, nextHistory } = await fetchExchangeRate();
+        const { nextRate, nextSources, nextHistory, nextFetchedAt } = await fetchExchangeRate();
 
         if (!isMountedRef.current) return;
 
         setRate(nextRate);
+        setSnapshotFetchedAt(nextFetchedAt);
         setSources(nextSources);
         setRateHistory(nextHistory);
         localStorage.setItem(CACHED_RATE_KEY, JSON.stringify(nextRate));
+        localStorage.setItem(CACHED_FETCHED_AT_KEY, nextFetchedAt);
         localStorage.setItem(CACHED_SOURCES_KEY, JSON.stringify(nextSources));
         localStorage.setItem(CACHED_HISTORY_KEY, JSON.stringify(nextHistory));
         localStorage.setItem(LAST_REFRESH_KEY, String(Date.now()));
@@ -279,5 +302,6 @@ export const useExchangeRate = () => {
     refetch: () => startFetchCycle(true),
     rateHistory,
     cooldownSeconds,
+    snapshotFetchedAt,
   };
 };
