@@ -1,10 +1,12 @@
 import React from 'react';
+import type { Translation } from '../types';
 
 interface MarketTickerProps {
   items: string[];
+  t: Translation;
 }
 
-export const MarketTicker: React.FC<MarketTickerProps> = ({ items }) => {
+export const MarketTicker: React.FC<MarketTickerProps> = ({ items, t }) => {
   if (items.length === 0) return null;
 
   const renderItems = (keyPrefix: string) =>
@@ -26,7 +28,8 @@ export const MarketTicker: React.FC<MarketTickerProps> = ({ items }) => {
     <div
       className="theme-surface-inverted theme-border-strong overflow-hidden rounded-lg border shadow-sm"
       dir="ltr"
-      aria-label="Live market prices"
+      role="region"
+      aria-label={t.liveMarketPrices}
     >
       <div className="ticker-track flex w-max items-center gap-7 py-2.5 sm:gap-10" style={{ animationDuration: `${Math.max(items.length * 4, 20)}s` }}>
         <div className="flex shrink-0 items-center gap-7 sm:gap-10">{renderItems('first')}</div>

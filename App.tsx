@@ -267,8 +267,8 @@ export default function App(): React.ReactElement {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-3">
-              <ThemeToggle />
-              <LanguageSelector currentLang={language} onChangeLang={setLanguage} />
+              <ThemeToggle t={t} />
+              <LanguageSelector currentLang={language} onChangeLang={setLanguage} t={t} />
               <div className="theme-divider mx-0.5 h-7 w-px sm:mx-1" />
               <div className="relative">
                 <button
@@ -282,7 +282,7 @@ export default function App(): React.ReactElement {
                         ? 'theme-surface-muted theme-text-secondary'
                         : 'theme-surface-inverted theme-border-strong border active:scale-95'
                   }`}
-                  aria-label="Refresh rates"
+                  aria-label={t.refreshRates}
                 >
                   <RefreshIcon className={`h-5 w-5 sm:h-6 sm:w-6 ${loading ? 'animate-spin' : ''}`} />
                   {cooldownSeconds > 0 && (
@@ -339,7 +339,7 @@ export default function App(): React.ReactElement {
             </div>
           </section>
 
-          {tickerItems.length > 0 && <MarketTicker items={tickerItems} />}
+          {tickerItems.length > 0 && <MarketTicker items={tickerItems} t={t} />}
 
           {error && (
             <div className="theme-surface-card theme-border rounded-lg border p-6 text-center shadow-sm">
@@ -454,7 +454,10 @@ export default function App(): React.ReactElement {
         </main>
       </div>
 
-      <nav className="theme-surface-card theme-border theme-shadow-strong fixed bottom-0 left-0 right-0 z-40 border-t px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:bottom-4 sm:left-1/2 sm:right-auto sm:w-auto sm:-translate-x-1/2 sm:rounded-2xl sm:border">
+      <nav
+        className="theme-surface-card theme-border theme-shadow-strong fixed bottom-0 left-0 right-0 z-40 border-t px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:bottom-4 sm:left-1/2 sm:right-auto sm:w-auto sm:-translate-x-1/2 sm:rounded-2xl sm:border"
+        aria-label={t.mainNavigation}
+      >
         <div className="mx-auto flex max-w-md items-center justify-around gap-1 sm:gap-2">
           {([
             { id: 'home' as const, label: t.homeNavLabel, Icon: HomeIcon },
@@ -488,7 +491,7 @@ export default function App(): React.ReactElement {
           className={`theme-surface-card theme-border theme-text-primary rounded-lg border p-4 shadow-lg transition-all duration-300 hover:-translate-y-1 ${
             showScrollTop ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none translate-y-10 opacity-0'
           }`}
-          aria-label="Scroll to top"
+          aria-label={t.scrollToTop}
         >
           <ArrowUpIcon className="h-6 w-6" />
         </button>

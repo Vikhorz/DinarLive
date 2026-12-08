@@ -1,10 +1,12 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import type { Language } from '../hooks/useLanguage';
+import type { Translation } from '../types';
 
 interface LanguageSelectorProps {
   currentLang: Language;
   onChangeLang: (lang: Language) => void;
+  t: Translation;
 }
 
 const languages: { code: Language; name: string; isRtl?: boolean }[] = [
@@ -28,11 +30,19 @@ const CheckIcon: React.FC = () => (
 );
 
 
-export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ currentLang, onChangeLang }) => {
+export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ currentLang, onChangeLang, t }) => {
     const [isOpen, setIsOpen] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const menuItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
     const currentLanguageDetails = languages.find(l => l.code === currentLang);
+
+    useEffect(() => {
+        if (isOpen) {
+            menuItemRefs.current[0]?.focus();
+        }
+    }, [isOpen]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -49,14 +59,35 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ currentLang,
         setIsOpen(false);
     };
 
+    const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            setIsOpen(false);
+            triggerRef.current?.focus();
+            return;
+        }
+
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+            return;
+        }
+
+        event.preventDefault();
+        const items = menuItemRefs.current.filter((item): item is HTMLButtonElement => item !== null);
+        const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+        const direction = event.key === 'ArrowDown' ? 1 : -1;
+        const nextIndex = (currentIndex + direction + items.length) % items.length;
+        items[nextIndex]?.focus();
+    };
+
     return (
         <div ref={wrapperRef} className="relative z-20">
             <button
+                ref={triggerRef}
                 onClick={() => setIsOpen(prev => !prev)}
                 className="theme-surface-muted theme-border theme-text-primary theme-focus flex items-center gap-2 rounded-lg border px-3 py-1.5 transition-colors duration-200 focus:outline-none"
                 aria-haspopup="true"
                 aria-expanded={isOpen}
-                aria-label="Select language"
+                aria-label={t.selectLanguage}
             >
                 <EarthIcon />
                 <span className={`text-sm font-semibold ${currentLanguageDetails?.isRtl ? 'font-noto-kufi-arabic' : ''}`}>
@@ -69,11 +100,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ currentLang,
                     className="theme-surface-card theme-border absolute right-0 mt-2 w-40 origin-top-right rounded-lg border shadow-xl focus:outline-none transition-all duration-150 ease-out animate-scale-in"
                     role="menu"
                     aria-orientation="vertical"
+                    onKeyDown={handleMenuKeyDown}
                 >
                     <div className="py-1" role="none">
-                        {languages.map(({ code, name, isRtl }) => (
+                        {languages.map(({ code, name, isRtl }, index) => (
                             <button
                                 key={code}
+                                ref={(element) => {
+                                    menuItemRefs.current[index] = element;
+                                }}
                                 onClick={() => handleLanguageSelect(code)}
                                 className={`w-full text-left flex items-center justify-between px-4 py-2 text-sm ${
                                     currentLang === code

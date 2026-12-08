@@ -131,6 +131,14 @@ export interface Translation {
   loadingTitle: string;
   loadingSubtitle: string;
   pullToRefresh: string;
+  swapCurrencies: string;
+  refreshRates: string;
+  switchToLightMode: string;
+  switchToDarkMode: string;
+  selectLanguage: string;
+  scrollToTop: string;
+  liveMarketPrices: string;
+  mainNavigation: string;
   errorAfterRetriesTitle: string;
   errorAfterRetriesMessage: string;
   chatTitle: string;

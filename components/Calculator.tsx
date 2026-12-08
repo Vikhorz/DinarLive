@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useId } from 'react';
 import type { Translation } from '../types';
 
 interface CalculatorProps {
@@ -73,6 +73,8 @@ export const Calculator: React.FC<CalculatorProps> = ({ rates, t, onCurrencySele
   const [toCurrency, setToCurrency] = useState('IQD');
   const [rotation, setRotation] = useState(0);
   const [isSwapping, setIsSwapping] = useState(false);
+  const fromCurrencyId = useId();
+  const toCurrencyId = useId();
 
   const currencies = useMemo(
     () => [
@@ -182,9 +184,9 @@ export const Calculator: React.FC<CalculatorProps> = ({ rates, t, onCurrencySele
 
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-end">
         <div className="flex min-w-0 flex-col gap-2">
-          <label className="theme-text-secondary text-xs font-black">{t.from}</label>
+          <label htmlFor={fromCurrencyId} className="theme-text-secondary text-xs font-black">{t.from}</label>
           <Tooltip text={t[currencyTooltips[fromCurrency]]} className="w-full">
-            <select value={fromCurrency} onChange={(e) => setFromCurrency(e.target.value)} className={`${selectorBaseClass} ${selectorStateClass}`}>
+            <select id={fromCurrencyId} value={fromCurrency} onChange={(e) => setFromCurrency(e.target.value)} className={`${selectorBaseClass} ${selectorStateClass}`}>
               {currencies.map((currency) => (
                 <option key={currency.code} value={currency.code} className="theme-surface-card theme-text-primary">
                   {currency.code} - {currency.name}
@@ -198,16 +200,16 @@ export const Calculator: React.FC<CalculatorProps> = ({ rates, t, onCurrencySele
           <button
             onClick={handleSwap}
             className="theme-surface-inverted theme-border-strong flex h-12 w-12 items-center justify-center rounded-lg border shadow-md transition-all hover:-translate-y-0.5 hover:rotate-180"
-            aria-label="Swap currencies"
+            aria-label={t.swapCurrencies}
           >
             <SwapIcon className="h-6 w-6 transition-transform duration-500 ease-in-out" style={{ transform: `rotate(${rotation}deg)` }} />
           </button>
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">
-          <label className="theme-text-secondary text-xs font-black">{t.to}</label>
+          <label htmlFor={toCurrencyId} className="theme-text-secondary text-xs font-black">{t.to}</label>
           <Tooltip text={t[currencyTooltips[toCurrency]]} className="w-full">
-            <select value={toCurrency} onChange={(e) => setToCurrency(e.target.value)} className={`${selectorBaseClass} ${selectorStateClass}`}>
+            <select id={toCurrencyId} value={toCurrency} onChange={(e) => setToCurrency(e.target.value)} className={`${selectorBaseClass} ${selectorStateClass}`}>
               {currencies.map((currency) => (
                 <option key={currency.code} value={currency.code} className="theme-surface-card theme-text-primary">
                   {currency.code} - {currency.name}

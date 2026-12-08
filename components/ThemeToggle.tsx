@@ -1,5 +1,10 @@
 import React from 'react';
 import { useTheme } from '../hooks/useTheme';
+import type { Translation } from '../types';
+
+interface ThemeToggleProps {
+  t: Translation;
+}
 
 const SunIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -13,17 +18,18 @@ const MoonIcon = () => (
   </svg>
 );
 
-export const ThemeToggle: React.FC = () => {
+export const ThemeToggle: React.FC<ThemeToggleProps> = ({ t }) => {
   const { theme, toggleTheme } = useTheme();
   const isDarkMode = theme === 'dark';
+  const label = isDarkMode ? t.switchToLightMode : t.switchToDarkMode;
 
   return (
     <button
       onClick={toggleTheme}
       className="theme-surface-muted theme-border theme-text-primary theme-focus rounded-lg border p-2 transition-transform duration-200 hover:rotate-[15deg] focus:outline-none"
-      aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={label}
       aria-pressed={isDarkMode}
-      title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={label}
     >
       {isDarkMode ? <SunIcon /> : <MoonIcon />}
     </button>
