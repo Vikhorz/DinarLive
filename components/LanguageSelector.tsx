@@ -57,6 +57,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ currentLang,
     const handleLanguageSelect = (langCode: Language) => {
         onChangeLang(langCode);
         setIsOpen(false);
+        triggerRef.current?.focus();
     };
 
     const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {

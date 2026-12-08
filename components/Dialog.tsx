@@ -105,7 +105,7 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
     >
       <div
         ref={dialogRef}
-        className={`theme-surface-card theme-border relative flex max-h-[calc(100vh-2rem)] w-full ${sizeClasses[size]} flex-col overflow-hidden rounded-lg border p-6 shadow-2xl animate-scale-in sm:p-7`}
+        className={`dialog-panel theme-surface-card theme-border relative flex w-full ${sizeClasses[size]} flex-col overflow-hidden rounded-lg border p-6 shadow-2xl animate-scale-in sm:p-7`}
         onClick={(e) => e.stopPropagation()}
         tabIndex={-1}
       >
@@ -141,6 +141,11 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
         )}
 
         <style>{`
+          .dialog-panel {
+            max-height: calc(100vh - 2rem);
+            max-height: calc(100dvh - 2rem);
+          }
+
           @keyframes fadeIn {
             from { opacity: 0; }
             to { opacity: 1; }

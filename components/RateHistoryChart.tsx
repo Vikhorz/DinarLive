@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { Language } from '../hooks/useLanguage';
 import type { RateHistoryEntry, Translation } from '../types';
 
 interface RateHistoryChartProps {
   history: RateHistoryEntry[];
+  language: Language;
   t: Translation;
 }
 
@@ -17,7 +19,7 @@ const CHART_HEIGHT = 280;
 
 const getCssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, t }) => {
+export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, language, t }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; date: string; rate: number } | null>(null);
   const pointsRef = useRef<ChartPoint[]>([]);
@@ -25,7 +27,10 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, t }
   const processedData = useMemo(() => {
     if (!history || history.length === 0) return null;
 
-    return history
+    const validEntries = history.filter((entry) => Number.isFinite(Date.parse(entry.date)));
+    if (validEntries.length === 0) return null;
+
+    return validEntries
       .map((entry) => ({ ...entry, date: new Date(entry.date) }))
       .sort((a, b) => a.date.getTime() - b.date.getTime());
   }, [history]);
@@ -160,7 +165,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, t }
     return <p className="theme-text-secondary py-4 text-center text-sm">{t.noHistoryData}</p>;
   }
 
-  const locale = document.documentElement.lang || undefined;
+  const locale = language;
   const formatDate = (date: Date) => date.toLocaleDateString(locale, { dateStyle: 'medium' });
   const formatRate = (rate: number) => rate.toLocaleString(locale);
 
@@ -175,7 +180,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, t }
     setTooltip({
       x: closest.x,
       y: closest.y,
-      date: closest.date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
+      date: closest.date.toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' }),
       rate: closest.rate,
     });
   };

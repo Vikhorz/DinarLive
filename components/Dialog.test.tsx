@@ -93,4 +93,17 @@ describe('Dialog keyboard focus', () => {
 
     expect(trigger).toHaveFocus();
   });
+
+  it('caps the panel using the dynamic viewport with a legacy fallback', () => {
+    render(
+      <Dialog isOpen onClose={() => {}} title="Viewport dialog" t={t}>
+        <button type="button">Action</button>
+      </Dialog>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Viewport dialog' });
+    expect(dialog.firstElementChild).toHaveClass('dialog-panel');
+    expect(dialog.querySelector('style')).toHaveTextContent('max-height: calc(100vh - 2rem);');
+    expect(dialog.querySelector('style')).toHaveTextContent('max-height: calc(100dvh - 2rem);');
+  });
 });

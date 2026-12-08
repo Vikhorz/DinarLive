@@ -448,7 +448,7 @@ export default function App(): React.ReactElement {
                 <h1 className="theme-text-primary mt-2 text-2xl font-black sm:text-3xl">{t.rateHistoryTitle}</h1>
                 <p className="theme-text-secondary mt-2 text-sm">{t.chartPageDescription}</p>
               </div>
-              {(loading && rateHistory.length === 0) ? <RateHistoryChartSkeleton /> : <RateHistoryChart history={rateHistory} t={t} />}
+              {(loading && rateHistory.length === 0) ? <RateHistoryChartSkeleton /> : <RateHistoryChart history={rateHistory} language={language} t={t} />}
             </section>
           )}
         </main>

@@ -73,6 +73,18 @@ describe('localized app controls', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('restores focus to the language selector after choosing a language', async () => {
+    const user = userEvent.setup();
+    const t = translations.en;
+    render(<LanguageSelector currentLang="ku" onChangeLang={() => {}} t={t} />);
+
+    const trigger = screen.getByRole('button', { name: t.selectLanguage });
+    await user.click(trigger);
+    await user.click(screen.getByRole('menuitem', { name: 'English' }));
+
+    expect(trigger).toHaveFocus();
+  });
+
   it.each(['ku', 'ar', 'en'] as const)('names the live ticker region in %s', (language) => {
     const t = translations[language];
     render(<MarketTicker items={['USD: 1,460 IQD']} t={t} />);

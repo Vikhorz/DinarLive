@@ -33,11 +33,29 @@ afterEach(() => {
 });
 
 describe('RateHistoryChart accessible data', () => {
+  it('uses the selected language before the document language is updated', () => {
+    document.documentElement.lang = 'en';
+    const language = 'ar';
+    const t = translations[language];
+
+    render(<RateHistoryChart history={history} t={t} language={language} />);
+
+    expect(
+      screen.getByText(
+        t.chartRangeSummary(
+          formatDate(history[0].date, language),
+          formatDate(history[2].date, language),
+          (1500).toLocaleString(language),
+        ),
+      ),
+    ).toBeInTheDocument();
+  });
+
   it.each(['ku', 'ar', 'en'] as const)('shows localized summary, stats, and data table in %s', async (language) => {
     document.documentElement.lang = language;
     const t = translations[language];
     const user = userEvent.setup();
-    render(<RateHistoryChart history={history} t={t} />);
+    render(<RateHistoryChart history={history} t={t} language={language} />);
 
     const average = (1500).toLocaleString(language);
     expect(
@@ -68,7 +86,7 @@ describe('RateHistoryChart accessible data', () => {
 
   it('shows no-data state without chart statistics for an empty history', () => {
     const t = translations.en;
-    render(<RateHistoryChart history={[]} t={t} />);
+    render(<RateHistoryChart history={[]} t={t} language="en" />);
 
     expect(screen.getByText(t.noHistoryData)).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -80,7 +98,7 @@ describe('RateHistoryChart accessible data', () => {
     const t = translations.en;
     const singleEntry = history.slice(0, 1);
     const user = userEvent.setup();
-    render(<RateHistoryChart history={singleEntry} t={t} />);
+    render(<RateHistoryChart history={singleEntry} t={t} language="en" />);
 
     expect(
       screen.getByText(
@@ -98,5 +116,22 @@ describe('RateHistoryChart accessible data', () => {
     expect(rows).toHaveLength(2);
     expect(rows[1]).toHaveTextContent(formatDate(singleEntry[0].date, 'en'));
     expect(rows[1]).toHaveTextContent(singleEntry[0].rate.toLocaleString('en'));
+  });
+
+  it('ignores malformed history dates', async () => {
+    const historyWithInvalidDate = [
+      ...history,
+      { date: 'not-a-date', rate: 1700 },
+    ];
+    const t = translations.en;
+    const user = userEvent.setup();
+    document.documentElement.lang = 'en';
+
+    render(<RateHistoryChart history={historyWithInvalidDate} t={t} language="en" />);
+
+    await user.click(screen.getByText(t.dailyRatesDisclosure));
+
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4);
+    expect(screen.queryByText('Invalid Date')).not.toBeInTheDocument();
   });
 });
