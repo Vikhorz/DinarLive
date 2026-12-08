@@ -1,0 +1,102 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RateHistoryChart } from './RateHistoryChart';
+import { translations } from '../translations';
+import type { RateHistoryEntry } from '../types';
+
+const history: RateHistoryEntry[] = [
+  { date: '2026-12-01T12:00:00.000Z', rate: 1400 },
+  { date: '2026-12-02T12:00:00.000Z', rate: 1600 },
+  { date: '2026-12-03T12:00:00.000Z', rate: 1500 },
+];
+
+class MockResizeObserver {
+  observe = vi.fn();
+  disconnect = vi.fn();
+  unobserve = vi.fn();
+
+  constructor(_callback: ResizeObserverCallback) {}
+}
+
+const formatDate = (date: string, language: string) =>
+  new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(date));
+
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', MockResizeObserver);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('RateHistoryChart accessible data', () => {
+  it.each(['ku', 'ar', 'en'] as const)('shows localized summary, stats, and data table in %s', async (language) => {
+    document.documentElement.lang = language;
+    const t = translations[language];
+    const user = userEvent.setup();
+    render(<RateHistoryChart history={history} t={t} />);
+
+    const average = (1500).toLocaleString(language);
+    expect(
+      screen.getByText(
+        t.chartRangeSummary(
+          formatDate(history[0].date, language),
+          formatDate(history[2].date, language),
+          average,
+        ),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(t.highLabel)).toBeInTheDocument();
+    expect(screen.getByText(t.lowLabel)).toBeInTheDocument();
+    expect(screen.getByText(t.averageLabel)).toBeInTheDocument();
+
+    await user.click(screen.getByText(t.dailyRatesDisclosure));
+
+    const table = screen.getByRole('table');
+    expect(within(table).getByRole('columnheader', { name: t.dateColumn })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: t.rateColumn })).toBeInTheDocument();
+    const rows = within(table).getAllByRole('row');
+    expect(rows).toHaveLength(4);
+    expect(rows[1]).toHaveTextContent(formatDate(history[0].date, language));
+    expect(rows[1]).toHaveTextContent((1400).toLocaleString(language));
+    expect(rows[3]).toHaveTextContent(formatDate(history[2].date, language));
+    expect(rows[3]).toHaveTextContent((1500).toLocaleString(language));
+  });
+
+  it('shows no-data state without chart statistics for an empty history', () => {
+    const t = translations.en;
+    render(<RateHistoryChart history={[]} t={t} />);
+
+    expect(screen.getByText(t.noHistoryData)).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText(t.highLabel)).not.toBeInTheDocument();
+  });
+
+  it('shows one entry without a multi-day summary and keeps its row available', async () => {
+    document.documentElement.lang = 'en';
+    const t = translations.en;
+    const singleEntry = history.slice(0, 1);
+    const user = userEvent.setup();
+    render(<RateHistoryChart history={singleEntry} t={t} />);
+
+    expect(
+      screen.getByText(
+        t.chartSingleEntrySummary(
+          formatDate(singleEntry[0].date, 'en'),
+          singleEntry[0].rate.toLocaleString('en'),
+        ),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(t.noHistoryData)).not.toBeInTheDocument();
+
+    await user.click(screen.getByText(t.dailyRatesDisclosure));
+
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toHaveTextContent(formatDate(singleEntry[0].date, 'en'));
+    expect(rows[1]).toHaveTextContent(singleEntry[0].rate.toLocaleString('en'));
+  });
+});

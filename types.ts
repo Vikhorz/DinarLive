@@ -148,6 +148,14 @@ export interface Translation {
   assistantTyping: string;
   rateHistoryTitle: string;
   noHistoryData: string;
+  chartRangeSummary: (startDate: string, endDate: string, average: string) => string;
+  chartSingleEntrySummary: (date: string, rate: string) => string;
+  dailyRatesDisclosure: string;
+  dateColumn: string;
+  rateColumn: string;
+  highLabel: string;
+  lowLabel: string;
+  averageLabel: string;
   homeNavLabel: string;
   calculatorNavLabel: string;
   chartNavLabel: string;

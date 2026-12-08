@@ -23,7 +23,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, t }
   const pointsRef = useRef<ChartPoint[]>([]);
 
   const processedData = useMemo(() => {
-    if (!history || history.length < 2) return null;
+    if (!history || history.length === 0) return null;
 
     return history
       .map((entry) => ({ ...entry, date: new Date(entry.date) }))
@@ -44,7 +44,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, t }
   }, [processedData]);
 
   useEffect(() => {
-    if (!processedData || !canvasRef.current) return;
+    if (!processedData || processedData.length < 2 || !canvasRef.current) return;
 
     const canvas = canvasRef.current;
     const draw = () => {
@@ -160,6 +160,10 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, t }
     return <p className="theme-text-secondary py-4 text-center text-sm">{t.noHistoryData}</p>;
   }
 
+  const locale = document.documentElement.lang || undefined;
+  const formatDate = (date: Date) => date.toLocaleDateString(locale, { dateStyle: 'medium' });
+  const formatRate = (rate: number) => rate.toLocaleString(locale);
+
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas || pointsRef.current.length === 0) return;
@@ -180,42 +184,76 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, t }
     <div className="theme-chart theme-surface-card theme-border theme-shadow-soft relative w-full overflow-hidden rounded-lg border p-5 transition-transform duration-200 hover:-translate-y-0.5">
       <div className="mb-4 grid grid-cols-3 gap-3">
         <div className="theme-surface-muted theme-border rounded-lg border p-3">
-          <p className="theme-text-secondary font-data text-[10px] font-black uppercase">High</p>
-          <p className="theme-text-primary font-data mt-1 text-sm font-black" dir="ltr">{stats.high.toLocaleString()}</p>
+          <p className="theme-text-secondary font-data text-[10px] font-black uppercase">{t.highLabel}</p>
+          <p className="theme-text-primary font-data mt-1 text-sm font-black" dir="ltr">{formatRate(stats.high)}</p>
         </div>
         <div className="theme-surface-muted theme-border rounded-lg border p-3">
-          <p className="theme-text-secondary font-data text-[10px] font-black uppercase">Low</p>
-          <p className="theme-text-primary font-data mt-1 text-sm font-black" dir="ltr">{stats.low.toLocaleString()}</p>
+          <p className="theme-text-secondary font-data text-[10px] font-black uppercase">{t.lowLabel}</p>
+          <p className="theme-text-primary font-data mt-1 text-sm font-black" dir="ltr">{formatRate(stats.low)}</p>
         </div>
         <div className="theme-surface-muted theme-border rounded-lg border p-3">
-          <p className="theme-text-secondary font-data text-[10px] font-black uppercase">Avg</p>
-          <p className="theme-text-primary font-data mt-1 text-sm font-black" dir="ltr">{stats.avg.toLocaleString()}</p>
+          <p className="theme-text-secondary font-data text-[10px] font-black uppercase">{t.averageLabel}</p>
+          <p className="theme-text-primary font-data mt-1 text-sm font-black" dir="ltr">{formatRate(stats.avg)}</p>
         </div>
       </div>
 
-      <div className="relative" dir="ltr">
-        <canvas
-          ref={canvasRef}
-          className="theme-surface-muted theme-border block h-[280px] w-full rounded-lg border"
-          onPointerMove={handlePointerMove}
-          onPointerLeave={() => setTooltip(null)}
-          aria-label={t.rateHistoryTitle}
-        />
+      <p className="theme-text-secondary mb-4 text-sm">
+        {processedData.length === 1
+          ? t.chartSingleEntrySummary(formatDate(processedData[0].date), formatRate(processedData[0].rate))
+          : t.chartRangeSummary(
+              formatDate(processedData[0].date),
+              formatDate(processedData[processedData.length - 1].date),
+              formatRate(stats.avg),
+            )}
+      </p>
 
-        {tooltip && (
-          <div
-            className="theme-tooltip pointer-events-none absolute rounded-lg border p-2 text-center shadow-xl"
-            style={{
-              left: `${tooltip.x}px`,
-              top: `${tooltip.y}px`,
-              transform: tooltip.x > 260 ? 'translate(-90%, -115%)' : 'translate(-10%, -115%)',
-            }}
-          >
-            <p className="font-data text-xs font-black">{tooltip.rate.toLocaleString()}</p>
-            <p className="mt-1 whitespace-nowrap text-[9px] opacity-70">{tooltip.date}</p>
-          </div>
-        )}
-      </div>
+      {processedData.length > 1 && (
+        <div className="relative" dir="ltr">
+          <canvas
+            ref={canvasRef}
+            className="theme-surface-muted theme-border block h-[280px] w-full rounded-lg border"
+            onPointerMove={handlePointerMove}
+            onPointerLeave={() => setTooltip(null)}
+            aria-label={t.rateHistoryTitle}
+          />
+
+          {tooltip && (
+            <div
+              className="theme-tooltip pointer-events-none absolute rounded-lg border p-2 text-center shadow-xl"
+              style={{
+                left: `${tooltip.x}px`,
+                top: `${tooltip.y}px`,
+                transform: tooltip.x > 260 ? 'translate(-90%, -115%)' : 'translate(-10%, -115%)',
+              }}
+            >
+              <p className="font-data text-xs font-black">{formatRate(tooltip.rate)}</p>
+              <p className="mt-1 whitespace-nowrap text-[9px] opacity-70">{tooltip.date}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <details className="theme-border mt-4 rounded-lg border">
+        <summary className="theme-focus cursor-pointer px-4 py-3 text-sm font-bold">{t.dailyRatesDisclosure}</summary>
+        <div className="overflow-x-auto px-4 pb-4">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="theme-border border-b">
+                <th scope="col" className="px-3 py-2 font-bold">{t.dateColumn}</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">{t.rateColumn}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {processedData.map((entry, index) => (
+                <tr key={`${entry.date.toISOString()}-${index}`} className="theme-border border-b last:border-b-0">
+                  <td className="px-3 py-2">{formatDate(entry.date)}</td>
+                  <td className="font-data px-3 py-2 text-right" dir="ltr">{formatRate(entry.rate)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   );
 };
