@@ -25,6 +25,27 @@ const CloseIcon: React.FC = () => (
 
 export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children, t, footer, size = 'sm' }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const activeElement = document.activeElement;
+    previouslyFocusedElementRef.current = activeElement instanceof HTMLElement ? activeElement : null;
+
+    const focusableElements = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    (focusableElements?.[0] ?? dialogRef.current)?.focus();
+
+    return () => {
+      const previouslyFocusedElement = previouslyFocusedElementRef.current;
+      if (previouslyFocusedElement?.isConnected) {
+        previouslyFocusedElement.focus();
+      }
+      previouslyFocusedElementRef.current = null;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -46,10 +67,38 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
     return null;
   }
 
+  const handleDialogKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return;
+
+    const focusableElements = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    const firstFocusableElement = focusableElements?.[0];
+    const lastFocusableElement = focusableElements?.[focusableElements.length - 1];
+
+    if (!firstFocusableElement || !lastFocusableElement) {
+      event.preventDefault();
+      dialogRef.current?.focus();
+      return;
+    }
+
+    if (!dialogRef.current?.contains(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? lastFocusableElement : firstFocusableElement).focus();
+    } else if (event.shiftKey && document.activeElement === firstFocusableElement) {
+      event.preventDefault();
+      lastFocusableElement.focus();
+    } else if (!event.shiftKey && document.activeElement === lastFocusableElement) {
+      event.preventDefault();
+      firstFocusableElement.focus();
+    }
+  };
+
   return (
     <div
       className="theme-backdrop fixed inset-0 z-[70] flex items-center justify-center p-4 animate-fade-in"
       onClick={onClose}
+      onKeyDown={handleDialogKeyDown}
       role="dialog"
       aria-modal="true"
       aria-labelledby="dialog-title"
