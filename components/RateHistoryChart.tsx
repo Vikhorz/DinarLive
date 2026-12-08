@@ -142,8 +142,9 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
 
       ctx.fillStyle = muted;
       ctx.font = '700 10px "JetBrains Mono"';
-      chartPoints.forEach((point, index) => {
-        ctx.fillText(`D${index + 1}`, point.x - 10, height - 14);
+      chartPoints.forEach((point) => {
+        const dayLabel = point.date.toLocaleDateString(language, { day: 'numeric' });
+        ctx.fillText(dayLabel, point.x - 6, height - 14);
       });
     };
 

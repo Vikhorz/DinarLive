@@ -22,7 +22,7 @@ const ku: Translation = {
   minutesAgo: (minutes: number) => `${minutes} خولەک لەمەوبەر`,
   hoursAgo: (hours: number) => `${hours} کاتژمێر لەمەوبەر`,
   rateSnapshotAge: (age: string) => `تەمەنی وەشانی نرخەکان: ${age}`,
-  snapshotGeneratedAt: (date: string) => `وەشانی نرخەکان لە ${date} دروست کرا`,
+  snapshotGeneratedAt: (date: string) => `نوێکرایەوە لە ${date}`,
   snapshotOlder: "وەشانی نرخەکان زیاتر لە ٣٥ خولەکە کۆنە",
   snapshotAgeUnknown: "تەمەنی وەشانی نرخەکان نادیارە",
   calculatorTitle: "ژمێرەری دراو",

@@ -19,6 +19,15 @@ class MockResizeObserver {
   constructor(_callback: ResizeObserverCallback) {}
 }
 
+class MockPath2D {
+  moveTo = vi.fn();
+  bezierCurveTo = vi.fn();
+  lineTo = vi.fn();
+  closePath = vi.fn();
+
+  constructor(_path?: MockPath2D) {}
+}
+
 const formatDate = (date: string, language: string) =>
   new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(date));
 
@@ -49,6 +58,33 @@ describe('RateHistoryChart accessible data', () => {
         ),
       ),
     ).toBeInTheDocument();
+  });
+
+  it('labels chart points with their day of month instead of placeholder indexes', () => {
+    const fillText = vi.fn();
+    const canvasContext = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      fillRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+      fillText,
+      bezierCurveTo: vi.fn(),
+      closePath: vi.fn(),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      fill: vi.fn(),
+      arc: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(canvasContext);
+    vi.stubGlobal('Path2D', MockPath2D);
+
+    render(<RateHistoryChart history={history} t={translations.en} language="en" />);
+
+    const labels = fillText.mock.calls.map(([text]) => String(text));
+    expect(labels).toEqual(expect.arrayContaining(['1', '2', '3']));
+    expect(labels).not.toContain('D1');
   });
 
   it.each(['ku', 'ar', 'en'] as const)('shows localized summary, stats, and data table in %s', async (language) => {

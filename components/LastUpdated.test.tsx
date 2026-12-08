@@ -34,6 +34,27 @@ describe('LastUpdated snapshot freshness', () => {
     expect(screen.queryByText('Cached')).not.toBeInTheDocument();
   });
 
+  it('uses the requested Kurdish updated-at phrase', () => {
+    document.documentElement.lang = 'ku';
+    const formattedDate = new Intl.DateTimeFormat('ku', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(NOW);
+
+    render(
+      <LastUpdated
+        snapshotFetchedAt={NOW.toISOString()}
+        loading={false}
+        t={translations.ku}
+      />,
+    );
+
+    expect(screen.getByText(`نوێکرایەوە لە ${formattedDate}`)).toBeInTheDocument();
+  });
+
   it('marks a snapshot older than 35 minutes', () => {
     const fetchedAt = new Date(NOW.getTime() - 35 * 60 * 1000 - 1).toISOString();
     const t = translations.en;

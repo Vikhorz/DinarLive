@@ -8,6 +8,8 @@ const FALLBACK_MARKET_RATE = 153250;
 const FALLBACK_CBI_SELL_RATE = 1520;
 const METAL_PRICE_MIN = 0.01;
 const METAL_PRICE_MAX = 20000;
+// Infrequent metal prices can be more than 30 Telegram pages old; cap the search duration.
+const MAX_METALS_PAGES = 35;
 
 const DEFAULT_TELEGRAM_SOURCES = [
   { title: 'Telegram - Iraq Borsa', url: 'https://t.me/s/iraqborsa' },
@@ -545,7 +547,7 @@ const fetchGoldPrices = async (): Promise<{ gold: GoldData | null; source: Groun
   }
 };
 
-const fetchMetalsData = async (): Promise<{ metals: MetalsData | null; source: GroundingChunk | null }> => {
+export const fetchMetalsData = async (): Promise<{ metals: MetalsData | null; source: GroundingChunk | null }> => {
   try {
     const html = await fetchText(DEFAULT_METALS_SOURCE.url);
     let posts = extractTelegramPosts(html, DEFAULT_METALS_SOURCE)
@@ -589,23 +591,28 @@ const fetchMetalsData = async (): Promise<{ metals: MetalsData | null; source: G
       return false;
     };
 
-    const foundAllInFirstPage = scan(posts);
+    let foundAll = scan(posts);
+    let pageCount = 1;
 
-    // Some items (e.g. Copper 9999) post far less often than others. If anything is still
-    // missing after the first page (~20 posts), page back once for a wider search window
-    // instead of giving up, so "last known price" can genuinely reach further back.
-    if (!foundAllInFirstPage) {
+    while (!foundAll && pageCount < MAX_METALS_PAGES) {
       const oldestId = posts[posts.length - 1]?.id;
-      if (oldestId) {
-        try {
-          const olderHtml = await fetchText(`${DEFAULT_METALS_SOURCE.url}?before=${oldestId}`);
-          const olderPosts = extractTelegramPosts(olderHtml, DEFAULT_METALS_SOURCE)
-            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-          posts = [...posts, ...olderPosts];
-          scan(olderPosts);
-        } catch (pageError) {
-          console.warn(`[metals] pagination fetch failed: ${pageError instanceof Error ? pageError.message : String(pageError)}`);
-        }
+      if (!oldestId) break;
+
+      try {
+        const olderHtml = await fetchText(`${DEFAULT_METALS_SOURCE.url}?before=${oldestId}`);
+        const olderPosts = extractTelegramPosts(olderHtml, DEFAULT_METALS_SOURCE)
+          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        if (olderPosts.length === 0) break;
+
+        const nextOldestId = olderPosts[olderPosts.length - 1]?.id;
+        if (!nextOldestId || nextOldestId === oldestId) break;
+
+        posts = [...posts, ...olderPosts];
+        foundAll = scan(olderPosts);
+        pageCount += 1;
+      } catch (pageError) {
+        console.warn(`[metals] pagination fetch failed: ${pageError instanceof Error ? pageError.message : String(pageError)}`);
+        break;
       }
     }
 
