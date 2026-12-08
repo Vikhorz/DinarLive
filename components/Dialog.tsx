@@ -105,11 +105,11 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
     >
       <div
         ref={dialogRef}
-        className={`theme-surface-card theme-border relative w-full ${sizeClasses[size]} overflow-hidden rounded-lg border p-6 shadow-2xl animate-scale-in sm:p-7`}
+        className={`theme-surface-card theme-border relative flex max-h-[calc(100vh-2rem)] w-full ${sizeClasses[size]} flex-col overflow-hidden rounded-lg border p-6 shadow-2xl animate-scale-in sm:p-7`}
         onClick={(e) => e.stopPropagation()}
         tabIndex={-1}
       >
-        <div className="mb-5 flex items-start justify-between gap-4">
+        <div className="mb-5 flex shrink-0 items-start justify-between gap-4">
           <div>
             <p className="theme-text-secondary font-data text-[11px] font-black uppercase">DinarLive</p>
             <h2 id="dialog-title" className="theme-text-primary mt-1 text-xl font-black sm:text-2xl">
@@ -125,10 +125,10 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
           </button>
         </div>
 
-        <div className="max-h-[68vh] overflow-y-auto pr-1">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">{children}</div>
 
         {footer === undefined ? (
-          <div className="mt-6 text-center">
+          <div className="mt-6 shrink-0 text-center">
             <button
               onClick={onClose}
               className="theme-surface-inverted theme-border-strong w-full rounded-lg border px-4 py-3 font-black transition-colors"
@@ -137,7 +137,7 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
             </button>
           </div>
         ) : (
-          footer && <div className="mt-6 text-center">{footer}</div>
+          footer && <div className="mt-6 shrink-0 text-center">{footer}</div>
         )}
 
         <style>{`
