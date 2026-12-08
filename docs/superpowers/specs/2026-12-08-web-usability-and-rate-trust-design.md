@@ -10,7 +10,7 @@ Improve the web version’s accessibility, small-screen usability, and clarity a
 - The calculator’s visible From/To labels are not programmatically associated with their `<select>` elements. Several control accessible names remain hard-coded in English.
 - The custom `Dialog` supports Escape and backdrop dismissal but does not move focus into the dialog, constrain tab focus, or restore focus on close.
 - The seven-day chart is rendered on a `<canvas>` and has only an `aria-label`; the plotted daily values are not available as a text alternative. Its High/Low/Avg captions are hard-coded in English.
-- The API response includes `rate.updated` and `fetchedAt`. `useExchangeRate` currently ignores `fetchedAt` and stores a client receipt timestamp. `LastUpdated` labels a price “Cached” based on `rate.updated` being over 35 minutes old, which does not distinguish source age from API fetch age.
+- The API response includes `rate.updated` and `fetchedAt`; `composeRatesResponse` currently assigns both the same response-generation timestamp. `useExchangeRate` ignores `fetchedAt` and stores a client receipt timestamp for refresh timing. `LastUpdated` labels a price “Cached” when `rate.updated` is over 35 minutes old. Per-source publication timestamps are not available for the market and Central Bank rates in the current response; gold and metals already carry their own “as of” dates.
 - `package.json` defines no test script or browser test framework.
 
 ## Goals
@@ -32,8 +32,8 @@ Improve the web version’s accessibility, small-screen usability, and clarity a
 ### Phase 3 — Rate Freshness and Sources
 
 - Preserve the API-provided `fetchedAt` value in the client state/cache rather than replacing it with only the browser receipt time.
-- Distinguish the rate’s source/update timestamp (`rate.updated`) from the latest API fetch timestamp (`fetchedAt`) in user-facing freshness information.
-- Keep source links discoverable and ensure stale/cached wording reflects the timestamp it describes.
+- Describe the age of the generated rate snapshot accurately; do not present `rate.updated` or `fetchedAt` as the publication time of individual sources.
+- Keep source links discoverable, preserve the existing gold/metals “as of” dates, and ensure stale/cached wording reflects the snapshot timestamp.
 - Retain the existing 35-minute age policy unless implementation evidence shows it is inconsistent with the API’s actual semantics; do not invent new market-rate guarantees.
 
 ## Non-goals
@@ -58,7 +58,7 @@ The user selected the phased approach. The chart alternative includes both a con
 - Use semantic HTML and native keyboard behavior where possible instead of adding accessibility dependencies.
 - On mobile, verify behavior before changing styles; make only evidence-driven layout adjustments.
 - Use localized wording for new visible or assistive text in Kurdish, Arabic, and English.
-- Keep `rate.updated` and `fetchedAt` separate in state and UI; do not substitute a client-side fetch time for the API timestamp.
+- Keep the API snapshot timestamp (`fetchedAt`) separate from the browser receipt timestamp; do not imply that either is a source publication timestamp.
 
 ## Validation
 
