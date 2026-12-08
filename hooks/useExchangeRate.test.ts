@@ -19,6 +19,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -78,5 +79,34 @@ describe('useExchangeRate snapshot timestamps', () => {
 
     expect(result.current.snapshotFetchedAt).toBe(fetchedAt);
     expect(localStorage.getItem('dinarLive_cachedFetchedAt')).toBe(fetchedAt);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['invalid', 'not-a-date'],
+  ] as const)('rejects a %s API snapshot timestamp', async (_kind, fetchedAt) => {
+    const payload = {
+      rate,
+      sources: [],
+      rateHistory: [],
+      ...(fetchedAt === undefined ? {} : { fetchedAt }),
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => payload,
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', fetchMock);
+    vi.useFakeTimers();
+
+    const { result } = renderHook(() => useExchangeRate());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000);
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.current.rate).toBeNull();
+    expect(result.current.error).toBe('FAILED_AFTER_RETRIES');
+    expect(localStorage.getItem('dinarLive_cachedFetchedAt')).toBeNull();
   });
 });

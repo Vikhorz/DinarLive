@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -90,5 +90,16 @@ describe('localized app controls', () => {
     render(<MarketTicker items={['USD: 1,460 IQD']} t={t} />);
 
     expect(screen.getByRole('region', { name: t.liveMarketPrices })).toBeInTheDocument();
+  });
+
+  it.each(['ku', 'ar', 'en'] as const)('names the scroll-to-top control in %s', (language) => {
+    localStorage.setItem('language', language);
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 400 });
+    const t = translations[language];
+
+    render(<App />);
+    fireEvent.scroll(window);
+
+    expect(screen.getByRole('button', { name: t.scrollToTop })).toBeInTheDocument();
   });
 });
