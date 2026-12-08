@@ -34,7 +34,7 @@ describe('LastUpdated snapshot freshness', () => {
     expect(screen.queryByText('Cached')).not.toBeInTheDocument();
   });
 
-  it('uses the requested Kurdish updated-at phrase', () => {
+  it('uses the original Kurdish updated wording for age and timestamp', () => {
     document.documentElement.lang = 'ku';
     const formattedDate = new Intl.DateTimeFormat('ku', {
       year: 'numeric',
@@ -52,6 +52,7 @@ describe('LastUpdated snapshot freshness', () => {
       />,
     );
 
+    expect(screen.getByText('نوێکرایەوە هەر ئێستا')).toBeInTheDocument();
     expect(screen.getByText(`نوێکرایەوە لە ${formattedDate}`)).toBeInTheDocument();
   });
 
