@@ -80,7 +80,7 @@ const ku: Translation = {
   rateHistoryTitle: "گۆڕانی نرخ (7 ڕۆژ)",
   noHistoryData: "هیچ داتایەکی مێژوویی نییە.",
   chartRangeSummary: (startDate: string, endDate: string, average: string) => `گۆڕانی نرخ لە ${startDate} تا ${endDate}. ناوەند: ${average}.`,
-  chartSingleEntrySummary: (date: string, rate: string) => `نرخی تۆمارکراو لە ${date}: ${rate}.`,
+  chartSingleEntrySummary: (date: string, rate: string) => `نرخی تۆمارکراو لە ${date}: ${rate} دینار.`,
   dailyRatesDisclosure: "داتای ڕۆژانە",
   dateColumn: "بەروار",
   rateColumn: "نرخ",

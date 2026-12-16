@@ -29,7 +29,9 @@ class MockPath2D {
 }
 
 const formatDate = (date: string, language: string) =>
-  new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date));
+  new Intl.DateTimeFormat(language === 'ku' ? 'ckb-IQ-u-nu-latn' : language, {
+    dateStyle: language === 'ku' ? 'long' : 'medium', timeZone: 'UTC',
+  }).format(new Date(date));
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', MockResizeObserver);
@@ -93,7 +95,8 @@ describe('RateHistoryChart accessible data', () => {
     const user = userEvent.setup();
     render(<RateHistoryChart history={history} t={t} language={language} />);
 
-    const average = (1500).toLocaleString(language);
+    const numberLocale = language === 'ku' ? 'en-US' : language;
+    const average = (1500).toLocaleString(numberLocale);
     expect(
       screen.getByText(
         t.chartRangeSummary(
@@ -115,9 +118,9 @@ describe('RateHistoryChart accessible data', () => {
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(4);
     expect(rows[1]).toHaveTextContent(formatDate(history[0].date, language));
-    expect(rows[1]).toHaveTextContent((1400).toLocaleString(language));
+    expect(rows[1]).toHaveTextContent((1400).toLocaleString(numberLocale));
     expect(rows[3]).toHaveTextContent(formatDate(history[2].date, language));
-    expect(rows[3]).toHaveTextContent((1500).toLocaleString(language));
+    expect(rows[3]).toHaveTextContent((1500).toLocaleString(numberLocale));
   });
 
   it('shows no-data state without chart statistics for an empty history', () => {

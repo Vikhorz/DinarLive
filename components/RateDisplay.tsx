@@ -2,12 +2,14 @@ import { useId, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, ChevronRight, Landmark, MapPin } from 'lucide-react';
 import type { ExchangeRateData, RateHistoryEntry, Translation } from '../types';
 import { Flag } from './Flag';
+import type { Language } from '../hooks/useLanguage';
+import { formatMarketDate } from '../utils/marketDate';
 
 interface RateProps {
   rate: ExchangeRateData;
   history: RateHistoryEntry[];
   t: Translation;
-  language: string;
+  language: Language;
   onHistory: () => void;
 }
 
@@ -22,7 +24,7 @@ function Trend({ history, language, t }: Pick<RateProps, 'history' | 'language' 
   const points = history.map(({ date, rate }, i) => ({
     x: i * 600 / (history.length - 1),
     y: hi === lo ? 62 : 106 - 88 * (rate - lo) / (hi - lo),
-    day: new Date(date).toLocaleDateString(language, { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+    day: formatMarketDate(new Date(date), language, true),
     rate,
   }));
   const path = points.reduce((line, p, i) => {
@@ -87,7 +89,7 @@ export function RateDisplay({ rate, history, language, t, onHistory }: RateProps
         {valid.length > 1 && <span>{t.lowLabel} <bdi>{format(Math.min(...valid.map(p => p.rate)))}</bdi> · {t.highLabel} <bdi>{format(Math.max(...valid.map(p => p.rate)))}</bdi></span>}
       </div>
       {valid.length > 1 ? <Trend history={valid} language={language} t={t} /> :
-        <div className="no-preview">{valid.length ? t.chartSingleEntrySummary(new Date(valid[0].date).toLocaleDateString(language, { dateStyle: 'medium', timeZone: 'UTC' }), format(valid[0].rate)) : t.noHistoryData}</div>}
+        <div className="no-preview">{valid.length ? t.chartSingleEntrySummary(formatMarketDate(new Date(valid[0].date), language), format(valid[0].rate)) : t.noHistoryData}</div>}
       <div className="cities" role="group" aria-label={t.regionalRatesTitle}>
         {cities.map(([name, price]) => <div key={name}>
           <span><MapPin size={14} />{name}</span><bdi>{format(price)}</bdi>

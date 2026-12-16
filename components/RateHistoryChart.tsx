@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Language } from '../hooks/useLanguage';
+import { formatMarketDate } from '../utils/marketDate';
 import type { RateHistoryEntry, Translation } from '../types';
 
 interface RateHistoryChartProps {
@@ -166,9 +167,8 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
     return <p className="theme-text-secondary py-4 text-center text-sm">{t.noHistoryData}</p>;
   }
 
-  const locale = language;
-  const formatDate = (date: Date) => date.toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-  const formatRate = (rate: number) => rate.toLocaleString(locale);
+  const formatDate = (date: Date) => formatMarketDate(date, language);
+  const formatRate = (rate: number) => rate.toLocaleString(language === 'ku' ? 'en-US' : language);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -233,7 +233,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
               }}
             >
               <p className="font-data text-xs font-black">{formatRate(tooltip.rate)}</p>
-              <p className="mt-1 whitespace-nowrap text-[9px] opacity-70">{tooltip.date}</p>
+              <p dir="auto" className="mt-1 whitespace-nowrap text-[9px] opacity-70">{tooltip.date}</p>
             </div>
           )}
         </div>

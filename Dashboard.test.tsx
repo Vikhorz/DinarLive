@@ -26,6 +26,29 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('market dashboard', () => {
+  it('shows Sorani dates and comma-separated rates on both Kurdish history views', () => {
+    localStorage.setItem('language', 'ku');
+    vi.mocked(useExchangeRate).mockReturnValue({
+      ...snapshot, rateHistory: [{ date: '2026-12-16', rate: 168250 }],
+    });
+    render(<App />);
+    const summary = 'نرخی تۆمارکراو لە 16ی کانونی یەکەمی 2026: 168,250 دینار.';
+    expect(screen.getByText(summary)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: translations.ku.chartNavLabel }));
+    expect(screen.getByText(summary)).toBeInTheDocument();
+    expect(screen.getByText('16ی کانونی یەکەمی 2026')).toBeInTheDocument();
+  });
+
+  it('keeps Kurdish preview dates compact across month boundaries', () => {
+    localStorage.setItem('language', 'ku');
+    vi.mocked(useExchangeRate).mockReturnValue({
+      ...snapshot, rateHistory: [{ date: '2026-11-30', rate: 145000 }, { date: '2026-12-01', rate: 146000 }],
+    });
+    render(<App />);
+    expect(screen.getByText('30/11')).toBeInTheDocument();
+    expect(screen.getByText('01/12')).toBeInTheDocument();
+  });
+
   it('shares the converter across tabs and accepts local digits', () => {
     render(<App />);
     const amount = screen.getByRole('textbox', { name: t.amount });
