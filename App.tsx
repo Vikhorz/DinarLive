@@ -17,6 +17,7 @@ import { BuyCurrencyModal } from './components/BuyCurrencyModal';
 import { MetalsCard } from './components/MetalsCard';
 import { GoldModal } from './components/GoldModal';
 import { marketDay, historyForRange } from './utils/history';
+import { CreatorCredit } from './components/CreatorCredit';
 import { MarketTicker } from './components/MarketTicker';
 
 import { ArrowUp, ChartNoAxesCombined, ChartSpline, Calculator as CalculatorIcon, RefreshCw, Share2, CircleAlert, Check, BookOpen, Info } from 'lucide-react';
@@ -225,9 +226,12 @@ export default function App(): React.ReactElement {
           {activePage === 'chart' && !showPlaceholders &&
             <div className="history-detail"><RateHistoryChart asOf={today} history={rateHistory} language={language} t={t} /></div>}
         </div>
-        <footer>
-          <button onClick={() => setIsAboutOpen(true)}><Info size={16} />{t.aboutButton}</button>
-          {validSources.length > 0 && <button onClick={() => setIsSourcesOpen(true)}><BookOpen size={16} />{t.sourcesButton}</button>}
+        <footer className="site-footer">
+          <div className="footer-links">
+            <button onClick={() => setIsAboutOpen(true)}><Info size={16} />{t.aboutButton}</button>
+            {validSources.length > 0 && <button onClick={() => setIsSourcesOpen(true)}><BookOpen size={16} />{t.sourcesButton}</button>}
+          </div>
+          <CreatorCredit madeBy={t.madeBy} />
         </footer>
       </main>
       {showScrollTop && <button className="to-top" onClick={scrollToTop} aria-label={t.scrollToTop}><ArrowUp size={19} /></button>}

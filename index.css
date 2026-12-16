@@ -218,8 +218,25 @@ h2 { font-size: 20px; font-weight: 800; line-height: 1.4; }
   .theme-chart > .grid > div { padding: 8px 5px; }
   .theme-chart .font-data.text-sm { font-size: 12px; }
 }
-footer { justify-content: center; padding-block: 25px 32px; color: var(--surface-text-muted); font-size: 14px; gap: 20px; }
-footer button { padding: 8px; }
+.site-footer { flex-direction: column; gap: 6px; padding-block: 22px 32px; color: var(--surface-text-muted); font-size: 14px; }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+.footer-links button { padding: 8px; }
+.creator-credit {
+  display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  column-gap: 8px; min-height: 44px; padding: 6px 12px; border-radius: 12px;
+  color: var(--surface-text); font-size: 13px; transition: background-color .2s;
+}
+.creator-credit span { color: var(--surface-text-muted); font-size: 12px; }
+.creator-credit bdi { position: relative; font-weight: 800; white-space: nowrap; }
+.signature-line { position: absolute; width: 100%; height: 10px; left: 0; bottom: -6px; color: var(--surface-accent); }
+.creator-credit .lucide { margin-inline-start: -6px; color: var(--surface-accent); transition: transform .2s var(--ease); }
+.creator-credit:is(:hover, :focus-visible) { background: var(--tint); }
+@media (prefers-reduced-motion: no-preference) {
+  .creator-credit:is(:hover, :focus-visible) .lucide { transform: translate(2px, -2px); }
+}
+@media (max-width: 420px) {
+  .site-footer { padding-bottom: 54px; }
+}
 .to-top { position: fixed; bottom: 18px; inset-inline-end: 20px; z-index: 10; }
 .notice { margin-block: 20px; flex-wrap: wrap; font-size: 14px; gap: 14px; }
 .notice div { flex: 1; min-width: 175px; }

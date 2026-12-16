@@ -23,6 +23,10 @@ function read(selector, prop, width, reduce = false) {
 }
 for (const width of [320,375,390,620,768,880,881,1024,1280,1440]) {
   const mobile = width <= 880;
+  assert.equal(read('.site-footer', 'flex-direction', width), 'column');
+  assert.ok(parseInt(read('.creator-credit', 'min-height', width), 10) >= 44, 'Keep the GitHub credit easy to tap');
+  assert.equal(read('.creator-credit', 'flex-wrap', width), 'wrap');
+  if (width <= 420) assert.ok(parseInt(read('.site-footer', 'padding-bottom', width), 10) >= 52, 'Clear the back-to-top button');
   const goldColumns = read('.gold', 'grid-template-columns', width);
   assert.match(goldColumns, /^\d+px minmax\(0,\s*1fr\) \d+px$/, 'Keep the price between the gold icon and arrow');
   assert.ok(parseInt(goldColumns, 10) <= 64, 'Keep the gold icon compact');

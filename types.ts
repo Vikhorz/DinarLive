@@ -124,6 +124,7 @@ export interface Translation {
   updatingRates: string;
   sourcesTitle: string;
   aboutButton: string;
+  madeBy: string;
   sourcesButton: string;
   shareButton: string;
   aboutDialogTitle: string;

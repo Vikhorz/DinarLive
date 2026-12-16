@@ -30,6 +30,21 @@ afterEach(() => {
 });
 
 describe('market dashboard', () => {
+  it.each([
+    ['en', 'Made by'], ['ku', 'دروستکراوە لەلایەن'], ['ar', 'من تطوير'],
+  ] as const)('links the footer credit to Aran’s GitHub profile in %s', (language, credit) => {
+    localStorage.setItem('language', language);
+    render(<App />);
+    const link = screen.getByRole('link', { name: /Aran Sirwan.*GitHub/ });
+    expect(link.closest('footer')).toHaveTextContent(credit);
+    expect(link).toHaveAttribute('href', 'https://github.com/Vikhorz');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link.querySelector('bdi')).toHaveTextContent('Aran Sirwan');
+    expect(link).toContainElement(screen.getByRole('img', { name: 'GitHub' }));
+    expect(screen.getByRole('button', { name: translations[language].aboutButton })).toBeInTheDocument();
+  });
+
   it.each(['ku', 'ar', 'en'] as const)('keeps the gold quote separate from its illustration in %s', language => {
     localStorage.setItem('language', language);
     const copy = translations[language];
