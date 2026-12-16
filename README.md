@@ -26,6 +26,14 @@ The live exchange rates come from a backend `/api/rates` endpoint.
 - The official USD rate is fetched server-side from the [Central Bank of Iraq](https://cbi.iq/).
 - Global FX rates for EUR, TRY, GBP, and IRR are fetched from [ExchangeRate-API open access](https://www.exchangerate-api.com/docs/free).
 
+## Daily history
+
+The [archive workflow](https://github.com/Vikhorz/DinarLive/actions/workflows/daily-rates.yml) runs at 18:23 and 00:23 Baghdad time. You can also run it manually from GitHub Actions on `main`. It revisits recent public posts, keeps the latest dated Sulaymaniyah quote in IQD per 100 USD for each Baghdad day, and trims the active file to one calendar year. Each entry includes the original post link and timestamp.
+
+The workflow writes [daily.json](https://github.com/Vikhorz/DinarLive/blob/rate-history/daily.json) on the separate `rate-history` branch. Keep this branch separate from `main`. If no recent quote can be verified, the run fails and leaves the archive intact.
+
+The rates API combines the archive with newer dated posts. Week shows the last seven calendar days, including today. The other filters cover one month, six months, or a year. The chart, statistics and table use only days with a recorded quote. Days without one are excluded from the average.
+
 ## Deployment
 
 ### Vercel

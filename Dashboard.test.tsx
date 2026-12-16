@@ -17,13 +17,17 @@ const snapshot = {
 };
 
 beforeEach(() => {
+  vi.setSystemTime(new Date('2026-12-16T12:00:00Z'));
   localStorage.clear();
   localStorage.setItem('language', 'en');
   vi.stubGlobal('scrollTo', vi.fn());
   vi.mocked(useExchangeRate).mockReturnValue(snapshot);
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('market dashboard', () => {
   it.each(['ku', 'ar', 'en'] as const)('keeps the gold quote separate from its illustration in %s', language => {
@@ -58,6 +62,7 @@ describe('market dashboard', () => {
   });
 
   it('keeps Kurdish preview dates compact across month boundaries', () => {
+    vi.setSystemTime(new Date('2026-12-01T12:00:00Z'));
     localStorage.setItem('language', 'ku');
     vi.mocked(useExchangeRate).mockReturnValue({
       ...snapshot, rateHistory: [{ date: '2026-11-30', rate: 145000 }, { date: '2026-12-01', rate: 146000 }],
@@ -133,10 +138,23 @@ describe('market dashboard', () => {
     expect(snapshot.refetch).toHaveBeenCalled();
   });
 
-  it('lists each price once in a keyboard-scrollable ticker', () => {
+  it('puts a pausable ticker above the overview with one accessible set of quotes', () => {
     render(<App />);
     const strip = screen.getByRole('region', { name: t.liveMarketPrices });
     expect(strip).toHaveAttribute('tabindex', '0');
-    expect(strip.textContent?.split(t.tickerEuroAmount)).toHaveLength(2);
+    expect(strip.compareDocumentPosition(screen.getByRole('heading', { name: t.overview })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strip.querySelectorAll('.price-group')).toHaveLength(2);
+    expect(strip.querySelectorAll('.price-group[aria-hidden="true"]')).toHaveLength(1);
+    expect(strip.querySelector('.price-group')?.textContent?.split(t.tickerEuroAmount)).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause prices' }));
+    expect(screen.getByRole('button', { name: 'Resume prices' })).toBeInTheDocument();
+  });
+
+  it('keeps the market preview on this week when the archive has older days', () => {
+    vi.mocked(useExchangeRate).mockReturnValue({
+      ...snapshot, rateHistory: [{ date: '2026-08-10', rate: 133333 }, ...snapshot.rateHistory],
+    });
+    render(<App />);
+    expect(screen.queryByText('133,333')).not.toBeInTheDocument();
   });
 });

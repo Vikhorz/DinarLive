@@ -105,7 +105,7 @@ h2 { font-size: 20px; font-weight: 800; line-height: 1.4; }
 .freshness .stale::before { background: var(--surface-text-muted); box-shadow: none; }
 .freshness small { color: var(--danger); }
 .dashboard { display: grid; grid-template-columns: minmax(0,1.59fr) minmax(365px,1fr); gap: 22px; }
-.panel, .history-detail > div, .price-strip, .notice {
+.panel, .notice {
   min-width: 0; padding: var(--pad); background: var(--surface-card);
   border: 1px solid var(--surface-border); box-shadow: var(--shadow); border-radius: 21px;
 }
@@ -199,9 +199,25 @@ h2 { font-size: 20px; font-weight: 800; line-height: 1.4; }
 .gold-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; font-size: 12px; font-weight: 650; }
 .gold strong { font-size: 19px; line-height: 1.4; font-weight: 800; }
 [dir=rtl] .gold strong { text-align: right; }
-.price-strip { margin-top: 22px; padding: 15px 18px; gap: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--surface-border) transparent; border-radius: 14px; }
-.price-strip bdi { flex: none; padding-inline: 20px; font-size: 13px; font-weight: 650; }
-.price-strip bdi + bdi { border-inline-start: 1px solid var(--surface-border); }
+.ticker { display: flex; align-items: center; min-width: 0; background: #103c37; color: #f1fffb; margin-top: 20px; border-radius: 13px; overflow: hidden; }
+.ticker button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; background: #ffffff12; }
+.ticker button:focus-visible, .price-strip:focus-visible { outline-offset: -3px; outline-color: #83f3ce !important; }
+.price-strip { min-width: 0; flex: 1; gap: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.price-strip::-webkit-scrollbar { display: none; }
+.price-group { display: flex; flex: none; min-width: 100%; justify-content: space-around; align-items: center; height: 44px; }
+.price-group bdi { white-space: nowrap; padding-inline: 20px; font-size: 13px; font-weight: 650; border-inline-start: 1px solid #ffffff38; }
+.periods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px; gap: 3px; border-radius: 13px; background: var(--surface-muted); margin-bottom: 16px; }
+.periods button { padding: 9px 2px; font-size: clamp(11px, 2.8vw, 14px); font-weight: 700; color: var(--surface-text-muted); border-radius: 10px; }
+.periods button[aria-pressed=true] { color: white; background: #007b60; }
+.coverage { font-size: 13px; color: var(--surface-text-muted); margin-bottom: 14px; }
+.history-panel details > div { max-height: 420px; overflow: auto; }
+.history-panel thead { position: sticky; top: 0; background: var(--surface-card); }
+@media (max-width: 420px) {
+  .periods button { font-size: 11px; }
+  .theme-chart > .grid { gap: 5px; }
+  .theme-chart > .grid > div { padding: 8px 5px; }
+  .theme-chart .font-data.text-sm { font-size: 12px; }
+}
 footer { justify-content: center; padding-block: 25px 32px; color: var(--surface-text-muted); font-size: 14px; gap: 20px; }
 footer button { padding: 8px; }
 .to-top { position: fixed; bottom: 18px; inset-inline-end: 20px; z-index: 10; }
@@ -313,8 +329,8 @@ footer button { padding: 8px; }
   .gold { grid-template-columns: 52px minmax(0, 1fr) 18px; gap: 10px; padding: 12px; }
   .money-field { padding: 13px; }
   .money-row { gap: 7px; }
-  .history-detail > div { padding: 14px; }
-  .price-strip { margin-top: 16px; }
+  .history-panel { padding: 14px; }
+  .ticker { margin-top: 14px; }
 }
 @media (max-width: 375px) {
   :root { --pad: 14px; }

@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Language } from '../hooks/useLanguage';
+import { historyForRange, historyRanges, rangeStart, type HistoryRange } from '../utils/history';
 import { formatMarketDate } from '../utils/marketDate';
 import type { RateHistoryEntry, Translation } from '../types';
 
 interface RateHistoryChartProps {
   history: RateHistoryEntry[];
+  asOf?: string;
   language: Language;
   t: Translation;
 }
@@ -20,21 +22,40 @@ const CHART_HEIGHT = 280;
 
 const getCssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, language, t }) => {
+export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, language, t, asOf }) => {
+  const [range, setRange] = useState<HistoryRange>('week');
+  const days = useMemo(() => history
+    .filter(entry => Number.isFinite(Date.parse(entry.date)) && Number.isFinite(entry.rate))
+    .map(entry => ({ ...entry, date: new Date(entry.date).toISOString().slice(0, 10) }))
+    .sort((a, b) => a.date.localeCompare(b.date)), [history]);
+  const end = asOf ?? days.at(-1)?.date;
+  const selected = useMemo(() => end ? historyForRange(days, range, end) : [], [days, range, end]);
+  const total = end ? 1 + (Date.parse(end) - Date.parse(rangeStart(range, end))) / 86400000 : 0;
+  const title = range === 'week' ? t.rateHistoryTitle : t.chartNavLabel + ' · ' + t.historyPeriods[range];
+
+  return (
+    <section className="history-panel panel">
+      <div className="periods" role="group" aria-label={t.chartNavLabel}>
+        {historyRanges.map(key => (
+          <button key={key} aria-pressed={key === range} onClick={() => setRange(key)}>
+            {t.historyPeriods[key]}
+          </button>
+        ))}
+      </div>
+      {selected.length > 0 && <p className="coverage">{t.recordedDays(selected.length, total)}</p>}
+      <HistoryPlot history={selected} language={language} t={t} title={title} range={range} />
+    </section>
+  );
+};
+
+function HistoryPlot({ history, language, t, title, range }: RateHistoryChartProps & { title: string; range: HistoryRange }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; date: string; rate: number } | null>(null);
   const pointsRef = useRef<ChartPoint[]>([]);
 
-  const processedData = useMemo(() => {
-    if (!history || history.length === 0) return null;
-
-    const validEntries = history.filter((entry) => Number.isFinite(Date.parse(entry.date)));
-    if (validEntries.length === 0) return null;
-
-    return validEntries
-      .map((entry) => ({ ...entry, date: new Date(entry.date) }))
-      .sort((a, b) => a.date.getTime() - b.date.getTime());
-  }, [history]);
+  const processedData = useMemo(() => history.length
+    ? history.map(entry => ({ ...entry, date: new Date(entry.date) }))
+    : null, [history]);
 
   const stats = useMemo(() => {
     if (!processedData) return null;
@@ -50,6 +71,8 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
   }, [processedData]);
 
   useEffect(() => {
+    setTooltip(null);
+    pointsRef.current = [];
     if (!processedData || processedData.length < 2 || !canvasRef.current) return;
 
     const canvas = canvasRef.current;
@@ -68,7 +91,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
       const rangePadding = (max - min) * 0.12 || 100;
       const minRate = min - rangePadding;
       const maxRate = max + rangePadding;
-      const range = maxRate - minRate || 1;
+      const rateSpan = maxRate - minRate || 1;
 
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -91,7 +114,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
 
       for (let index = 0; index <= 4; index += 1) {
         const y = padding.top + ((height - padding.top - padding.bottom) / 4) * index;
-        const label = Math.round(maxRate - (range / 4) * index);
+        const label = Math.round(maxRate - (rateSpan / 4) * index);
         ctx.beginPath();
         ctx.moveTo(padding.left, y);
         ctx.lineTo(width - padding.right, y);
@@ -99,9 +122,11 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
         ctx.fillText(label.toLocaleString(), 8, y + 4);
       }
 
-      const chartPoints = processedData.map((entry, index) => {
-        const x = padding.left + ((width - padding.left - padding.right) / (processedData.length - 1)) * index;
-        const y = padding.top + (1 - (entry.rate - minRate) / range) * (height - padding.top - padding.bottom);
+      const firstTime = processedData[0].date.getTime();
+      const span = processedData[processedData.length - 1].date.getTime() - firstTime || 1;
+      const chartPoints = processedData.map(entry => {
+        const x = padding.left + (width - padding.left - padding.right) * (entry.date.getTime() - firstTime) / span;
+        const y = padding.top + (1 - (entry.rate - minRate) / rateSpan) * (height - padding.top - padding.bottom);
         return { x, y, date: entry.date, rate: entry.rate };
       });
       pointsRef.current = chartPoints;
@@ -143,9 +168,16 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
 
       ctx.fillStyle = muted;
       ctx.font = '700 10px "JetBrains Mono Variable", "Noto Kufi Arabic Variable", monospace';
-      chartPoints.forEach((point) => {
-        const dayLabel = point.date.toLocaleDateString(language, { day: 'numeric', timeZone: 'UTC' });
-        ctx.fillText(dayLabel, point.x - 6, height - 14);
+      const spacing = range === 'week' ? 22 : 48;
+      let lastX = -Infinity;
+      chartPoints.forEach((point, index) => {
+        const last = index === chartPoints.length - 1;
+        if (width > 1 && !last && index && (point.x - lastX < spacing || endpoint.x - point.x < spacing)) return;
+        const label = range === 'week'
+          ? point.date.toLocaleDateString(language, { day: 'numeric', timeZone: 'UTC' })
+          : [point.date.getUTCDate(), point.date.getUTCMonth() + 1].map(n => String(n).padStart(2, '0')).join('/');
+        ctx.fillText(label, point.x - label.length * 3, height - 14);
+        lastX = point.x;
       });
     };
 
@@ -161,7 +193,17 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
       resizeObserver.disconnect();
       themeObserver.disconnect();
     };
-  }, [processedData, language]);
+  }, [processedData, language, range]);
+
+  // Pointer movement updates the tooltip independently of the daily table.
+  const rows = useMemo(() => processedData?.map(entry => (
+    <tr key={entry.date.toISOString()} className="theme-border border-b last:border-b-0">
+      <td className="px-3 py-2">{formatMarketDate(entry.date, language)}</td>
+      <td className="font-data px-3 py-2 text-right" dir="ltr">
+        {entry.rate.toLocaleString(language === 'ku' ? 'en-US' : language)}
+      </td>
+    </tr>
+  )), [processedData, language]);
 
   if (!processedData || !stats) {
     return <p className="theme-text-secondary py-4 text-center text-sm">{t.noHistoryData}</p>;
@@ -187,7 +229,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
   };
 
   return (
-    <div className="theme-chart theme-surface-card theme-border theme-shadow-soft relative w-full overflow-hidden rounded-lg border p-5">
+    <div className="theme-chart relative w-full">
       <div className="mb-4 grid grid-cols-3 gap-3">
         <div className="theme-surface-muted theme-border rounded-lg border p-3">
           <p className="theme-text-secondary font-data text-[10px] font-black uppercase">{t.highLabel}</p>
@@ -220,7 +262,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
             className="theme-surface-muted theme-border block h-[280px] w-full rounded-lg border"
             onPointerMove={handlePointerMove}
             onPointerLeave={() => setTooltip(null)}
-            aria-label={t.rateHistoryTitle}
+            aria-label={title}
           />
 
           {tooltip && (
@@ -249,14 +291,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
                 <th scope="col" className="px-3 py-2 text-right font-bold">{t.rateColumn}</th>
               </tr>
             </thead>
-            <tbody>
-              {processedData.map((entry, index) => (
-                <tr key={`${entry.date.toISOString()}-${index}`} className="theme-border border-b last:border-b-0">
-                  <td className="px-3 py-2">{formatDate(entry.date)}</td>
-                  <td className="font-data px-3 py-2 text-right" dir="ltr">{formatRate(entry.rate)}</td>
-                </tr>
-              ))}
-            </tbody>
+            <tbody>{rows}</tbody>
           </table>
         </div>
       </details>

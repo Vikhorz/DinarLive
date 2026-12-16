@@ -26,6 +26,19 @@ afterEach(() => {
 });
 
 describe('useExchangeRate snapshot timestamps', () => {
+  it('keeps older daily observations and never turns a fallback snapshot into a new day', async () => {
+    const history = Array.from({ length: 12 }, (_, i) => ({
+      date: '2026-12-' + String(i + 1).padStart(2, '0'), rate: 155000 + i,
+    }));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, json: async () => ({ rate: { ...rate, updated: '2026-12-16T13:00:00Z' },
+        rateHistory: history, sources: [], fetchedAt: '2026-12-16T13:00:00Z' }),
+    }));
+    const { result } = renderHook(() => useExchangeRate());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.rateHistory).toEqual(history);
+  });
+
   it('preserves the API snapshot time separately from the browser refresh time', async () => {
     const now = Date.parse('2026-12-08T12:00:00.000Z');
     const fetchedAt = '2026-12-08T11:59:58.123+00:00';

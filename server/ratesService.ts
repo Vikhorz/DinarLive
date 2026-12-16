@@ -1,4 +1,6 @@
-import type { ExchangeRateData, GoldData, GroundingChunk, MetalsData, RateHistoryEntry, RatesApiResponse } from '../types';
+import { collectQuotes, loadArchive, mergeQuotes, sulaymaniyahQuote, type DailyQuote } from './marketHistory.js';
+import { marketDay } from '../utils/history.js';
+import type { ExchangeRateData, GoldData, GroundingChunk, MetalsData, RatesApiResponse } from '../types';
 
 const SERVER_CACHE_TTL_MS = 2 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 12_000;
@@ -87,7 +89,7 @@ type MarketSnapshot = {
     erbil: number;
     duhok: number;
   };
-  history: RateHistoryEntry[];
+  history: DailyQuote[];
   sources: GroundingChunk[];
 };
 
@@ -182,7 +184,7 @@ const fetchJson = async <T,>(url: string): Promise<T> => {
   return response.json() as Promise<T>;
 };
 
-const getTelegramSources = () => {
+export const getTelegramSources = () => {
   const configuredSources = process.env.TELEGRAM_MARKET_SOURCES;
   if (!configuredSources) {
     return DEFAULT_TELEGRAM_SOURCES;
@@ -342,46 +344,14 @@ const extractGoldPostDate = (text: string): string | null => {
   return match ? match[0] : null;
 };
 
-const buildRateHistory = (posts: TelegramPost[]) => {
-  const historyByDate = new Map<string, RateHistoryEntry>();
-
-  for (const post of posts) {
-    const historyRate = extractRateNearAliases(post.text, [...CITY_ALIASES.sulaymaniyah, ...CITY_ALIASES.north]);
-    if (!historyRate) {
-      continue;
-    }
-
-    const dateKey = post.date.slice(0, 10);
-    if (!historyByDate.has(dateKey)) {
-      historyByDate.set(dateKey, {
-        date: dateKey,
-        rate: historyRate,
-      });
-    }
-
-    if (historyByDate.size >= 7) {
-      break;
-    }
-  }
-
-  return Array.from(historyByDate.values()).sort((a, b) => a.date.localeCompare(b.date));
-};
-
 const createFallbackMarketData = (): MarketSnapshot => {
-  const today = new Date().toISOString().slice(0, 10);
-
   return {
     cities: {
       sulaymaniyah: FALLBACK_MARKET_RATE,
       erbil: FALLBACK_MARKET_RATE - 250,
       duhok: FALLBACK_MARKET_RATE - 50,
     },
-    history: [
-      {
-        date: today,
-        rate: FALLBACK_MARKET_RATE,
-      },
-    ],
+    history: [],
     sources: DEFAULT_TELEGRAM_SOURCES.map((source) => ({
       web: {
         uri: source.url,
@@ -398,7 +368,7 @@ const extractMarketSnapshot = (posts: TelegramPost[]) => {
   let regionalNorth = null as number | null;
 
   for (const post of posts) {
-    sulaymaniyah ??= extractRateNearAliases(post.text, CITY_ALIASES.sulaymaniyah);
+    sulaymaniyah ??= sulaymaniyahQuote(post.text) ?? extractRateNearAliases(post.text, CITY_ALIASES.sulaymaniyah);
     erbil ??= extractRateNearAliases(post.text, CITY_ALIASES.erbil);
     duhok ??= extractRateNearAliases(post.text, CITY_ALIASES.duhok);
     regionalNorth ??= extractRateNearAliases(post.text, CITY_ALIASES.north);
@@ -419,7 +389,7 @@ const extractMarketSnapshot = (posts: TelegramPost[]) => {
       erbil: erbil ?? sulaymaniyah ?? baseRate,
       duhok: duhok ?? sulaymaniyah ?? erbil ?? baseRate,
     },
-    history: buildRateHistory(posts),
+    history: collectQuotes(posts),
   };
 };
 
@@ -440,7 +410,7 @@ const fetchTelegramMarketData = async (): Promise<MarketSnapshot> => {
     if (cachedRates) {
       return {
         cities: cachedRates.rate.cities,
-        history: cachedRates.rateHistory,
+        history: [],
         sources: DEFAULT_TELEGRAM_SOURCES.map((source) => ({
           web: {
             uri: source.url,
@@ -641,12 +611,13 @@ export const fetchMetalsData = async (): Promise<{ metals: MetalsData | null; so
 };
 
 const composeRatesResponse = async (): Promise<RatesApiResponse> => {
-  const [marketData, centralBankRate, globalRates, metalsResult, goldResult] = await Promise.all([
+  const [marketData, centralBankRate, globalRates, metalsResult, goldResult, archive] = await Promise.all([
     fetchTelegramMarketData(),
     fetchCbiOfficialRate(),
     fetchGlobalRates(),
     fetchMetalsData(),
     fetchGoldPrices(),
+    loadArchive(),
   ]);
 
   const fetchedAt = new Date().toISOString();
@@ -663,19 +634,11 @@ const composeRatesResponse = async (): Promise<RatesApiResponse> => {
     updated: fetchedAt,
   };
 
-  const latestHistory = [...marketData.history];
-  if (!latestHistory.some((entry) => entry.date === fetchedAt.slice(0, 10))) {
-    latestHistory.push({
-      date: fetchedAt.slice(0, 10),
-      rate: marketData.cities.sulaymaniyah,
-    });
-  }
-
-  latestHistory.sort((a, b) => a.date.localeCompare(b.date));
+  const latestHistory = mergeQuotes(archive, marketData.history, marketDay(fetchedAt));
 
   return {
     rate,
-    rateHistory: latestHistory.slice(-7),
+    rateHistory: latestHistory.map(({ date, rate }) => ({ date, rate })),
     sources: [
       ...marketData.sources,
       {

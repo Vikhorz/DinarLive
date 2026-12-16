@@ -1,4 +1,3 @@
-
 export interface MetalsData {
   dubaiLira: number | null; // USD per mithqal, null if not seen even in extended history
   dubaiLiraDate: string | null; // ISO date the price above was posted
@@ -151,6 +150,10 @@ export interface Translation {
   sendButton: string;
   assistantTyping: string;
   rateHistoryTitle: string;
+  historyPeriods: Record<'week' | 'month' | 'sixMonths' | 'year', string>;
+  recordedDays: (count: number, total: number) => string;
+  pausePrices: string;
+  resumePrices: string;
   noHistoryData: string;
   chartRangeSummary: (startDate: string, endDate: string, average: string) => string;
   chartSingleEntrySummary: (date: string, rate: string) => string;

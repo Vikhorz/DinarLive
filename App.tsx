@@ -16,6 +16,7 @@ import { CurrencyInfoModal } from './components/CurrencyInfoModal';
 import { BuyCurrencyModal } from './components/BuyCurrencyModal';
 import { MetalsCard } from './components/MetalsCard';
 import { GoldModal } from './components/GoldModal';
+import { marketDay, historyForRange } from './utils/history';
 import { MarketTicker } from './components/MarketTicker';
 
 import { ArrowUp, ChartNoAxesCombined, ChartSpline, Calculator as CalculatorIcon, RefreshCw, Share2, CircleAlert, Check, BookOpen, Info } from 'lucide-react';
@@ -37,6 +38,8 @@ export default function App(): React.ReactElement {
   const [isGoldModalOpen, setIsGoldModalOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const t = translations[language];
+  const today = marketDay();
+  const preview = useMemo(() => historyForRange(rateHistory, 'week', today), [rateHistory, today]);
 
   const iqdRateValue = useMemo(() => rate?.iqd ?? 0, [rate]);
   const officialRateValue = useMemo(() => rate?.centralBankRate ?? 1520, [rate]);
@@ -182,6 +185,7 @@ export default function App(): React.ReactElement {
         </div>
       </header>
       <main className="wrap">
+        {activePage === 'home' && rate && <MarketTicker items={tickerItems} t={t} />}
         <div className="page-heading">
           <h1>{activePage === 'home' ? t.overview : activePage === 'chart' ? t.chartNavLabel : t.calculatorNavLabel}</h1>
           <div className="tools">
@@ -208,7 +212,7 @@ export default function App(): React.ReactElement {
           </div>}
           {activePage === 'home' && rate && <>
             <div className="dashboard">
-              <RateDisplay rate={rate} history={rateHistory} t={t} language={language} onHistory={() => navigate('chart')} />
+              <RateDisplay rate={rate} history={preview} t={t} language={language} onHistory={() => navigate('chart')} />
               {calculator}
               <ComparisonRates iqdRate={iqdRateValue} eurRate={eurPerUsdValue} tryRate={tryPerUsdValue}
                 gbpRate={gbpPerUsdValue} irtRate={irtPerUsdValue} t={t} onCurrencySelect={handleCurrencySelect} />
@@ -216,11 +220,10 @@ export default function App(): React.ReactElement {
                 metals={rate.metals ?? { dubaiLira: null, dubaiLiraDate: null, palmSilver: null, palmSilverDate: null, copper9999: null, copper9999Date: null }}
                 iqdPerUsd={iqdRateValue} t={t} gold={rate.goldPrices} onOpenGold={() => setIsGoldModalOpen(true)} />}
             </div>
-            <MarketTicker items={tickerItems} t={t} />
           </>}
           {activePage === 'calculator' && rate && <div className="solo">{calculator}</div>}
           {activePage === 'chart' && !showPlaceholders &&
-            <div className="history-detail"><RateHistoryChart history={rateHistory} language={language} t={t} /></div>}
+            <div className="history-detail"><RateHistoryChart asOf={today} history={rateHistory} language={language} t={t} /></div>}
         </div>
         <footer>
           <button onClick={() => setIsAboutOpen(true)}><Info size={16} />{t.aboutButton}</button>

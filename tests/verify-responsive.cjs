@@ -36,7 +36,10 @@ for (const width of [320,375,390,620,768,880,881,1024,1280,1440]) {
   assert.equal(read('*','animation',width,true), 'none');
   assert.equal(read('*','transition',width,true), 'none');
   assert.equal(read('.price-strip','overflow-x',width),'auto');
-  assert.equal(read('.price-strip','animation',width), undefined);
+  assert.equal(read('.price-strip', 'display', width), 'flex');
+  assert.equal(read('.price-group', 'flex', width), 'none');
+  assert.equal(read('.price-group bdi', 'white-space', width), 'nowrap');
+  assert.match(read('.periods', 'grid-template-columns', width), /^repeat\(4,\s*minmax\(0,\s*1fr\)\)$/);
   console.log(width + 'px: ' + columns + ', ' + (mobile ? 'safe-area bottom nav' : 'header nav') + ', reduced motion OK');
 }
 assert.ok(!css.includes('cdn.tailwindcss.com'));

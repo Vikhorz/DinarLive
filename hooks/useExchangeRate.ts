@@ -1,3 +1,4 @@
+import { marketDay, mergeHistory } from '../utils/history';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type {
   ExchangeRateData,
@@ -16,7 +17,7 @@ const RETRY_DELAY_MS = 3000;
 const CACHED_RATE_KEY = 'dinarLive_cachedRate';
 const CACHED_FETCHED_AT_KEY = 'dinarLive_cachedFetchedAt';
 const CACHED_SOURCES_KEY = 'dinarLive_cachedSources';
-const CACHED_HISTORY_KEY = 'dinarLive_cachedHistory';
+const CACHED_HISTORY_KEY = 'dinarLive_dailyHistory_v2';
 const LAST_REFRESH_KEY = 'dinarLive_lastRefresh';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -52,31 +53,9 @@ const isCacheValid = () => {
   return lastRefreshTime ? (Date.now() - lastRefreshTime) < VERY_STALE_THRESHOLD_MS : false;
 };
 
-const normalizeHistory = (history: unknown, currentRate: ExchangeRateData | null): RateHistoryEntry[] => {
-  const parsedHistory = Array.isArray(history)
-    ? history
-        .map((item: any) => ({
-          date: typeof item?.date === 'string' ? item.date : '',
-          rate: typeof item?.rate === 'number' ? item.rate : Number(item?.rate),
-        }))
-        .filter((entry: RateHistoryEntry) => entry.date && Number.isFinite(entry.rate) && entry.rate > 100000)
-    : [];
-
-  if (currentRate) {
-    parsedHistory.push({
-      date: currentRate.updated.slice(0, 10),
-      rate: Math.round(currentRate.iqd * 100),
-    });
-  }
-
-  const dedupedHistory = new Map<string, RateHistoryEntry>();
-  parsedHistory.forEach((entry) => {
-    dedupedHistory.set(entry.date, entry);
-  });
-
-  return Array.from(dedupedHistory.values())
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    .slice(-7);
+const readHistory = () => {
+  const saved = getInitialState<RateHistoryEntry[]>(CACHED_HISTORY_KEY);
+  return Array.isArray(saved) ? saved : [];
 };
 
 const isValidRate = (rate: any): rate is ExchangeRateData => (
@@ -107,7 +86,7 @@ export const useExchangeRate = () => {
     return getInitialState<GroundingChunk[]>(CACHED_SOURCES_KEY) || [];
   });
 
-  const [rateHistory, setRateHistory] = useState<RateHistoryEntry[]>(() => getInitialState<RateHistoryEntry[]>(CACHED_HISTORY_KEY) || []);
+  const [rateHistory, setRateHistory] = useState<RateHistoryEntry[]>(() => mergeHistory([], readHistory(), marketDay()));
   const [isLoading, setIsLoading] = useState<boolean>(!rate);
   const [error, setError] = useState<ExchangeRateErrorType>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
@@ -147,6 +126,7 @@ export const useExchangeRate = () => {
   }, [snapshotFetchedAt]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
       if (cooldownTimerRef.current) clearInterval(cooldownTimerRef.current);
@@ -175,7 +155,7 @@ export const useExchangeRate = () => {
 
     const nextRate = payload.rate;
     const nextSources = Array.isArray(payload.sources) ? payload.sources : [];
-    const nextHistory = normalizeHistory(payload.rateHistory, nextRate);
+    const nextHistory = mergeHistory(readHistory(), Array.isArray(payload.rateHistory) ? payload.rateHistory : [], marketDay(payload.fetchedAt));
 
     return {
       nextRate,

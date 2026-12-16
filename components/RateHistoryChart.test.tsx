@@ -44,6 +44,25 @@ afterEach(() => {
 });
 
 describe('RateHistoryChart accessible data', () => {
+  it('updates the chart summary, range, stats and daily rows together', async () => {
+    const user = userEvent.setup();
+    const data = ['2025-12-04', '2026-06-04', '2026-11-04', '2026-12-02', '2026-12-03']
+      .map((date, i) => ({ date, rate: 140000 + i * 1000 }));
+    render(<RateHistoryChart history={data} t={translations.en} language="en" />);
+    await user.click(screen.getByText('Daily rates'));
+    for (const [label, count, low, average] of [
+      ['Week', 2, '143,000', '143,500'], ['1 Month', 3, '142,000', '143,000'],
+      ['6 Months', 4, '141,000', '142,500'], ['1 Year', 5, '140,000', '142,000'],
+    ] as const) {
+      const filter = screen.getByRole('button', { name: label });
+      await user.click(filter);
+      expect(filter).toHaveAttribute('aria-pressed', 'true');
+      expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(count + 1);
+      expect(screen.getByText('Low').parentElement).toHaveTextContent(low);
+      expect(screen.getByText('Average').parentElement).toHaveTextContent(average);
+      expect(screen.getByText(/Rate history from/)).toHaveTextContent(average);
+    }
+  });
   it('uses the selected language before the document language is updated', () => {
     document.documentElement.lang = 'en';
     const language = 'ar';
