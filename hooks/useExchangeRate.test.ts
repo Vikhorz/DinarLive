@@ -62,6 +62,21 @@ describe('useExchangeRate snapshot timestamps', () => {
     expect(localStorage.getItem('dinarLive_lastRefresh')).toBe(String(now));
   });
 
+  it('loads the shared archive immediately for a returning visitor with a fresh seven-day cache', async () => {
+    localStorage.setItem('dinarLive_cachedRate', JSON.stringify(rate));
+    localStorage.setItem('dinarLive_lastRefresh', String(Date.now()));
+    localStorage.setItem('dinarLive_cachedHistory', JSON.stringify([{ date: '2026-12-08', rate: 111111 }]));
+    const history = [{ date: '2026-10-03', rate: 150000 }];
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true, json: async () => ({ rate, rateHistory: history, sources: [], fetchedAt: rate.updated }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() => useExchangeRate());
+    await waitFor(() => expect(result.current.rateHistory).toEqual(history));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('dinarLive_cachedHistory')).toBeNull();
+  });
+
   it('migrates a cached legacy snapshot time from rate.updated', async () => {
     const now = Date.parse('2026-12-08T12:00:00.000Z');
     localStorage.setItem('dinarLive_cachedRate', JSON.stringify(rate));

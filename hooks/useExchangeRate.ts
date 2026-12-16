@@ -17,6 +17,7 @@ const RETRY_DELAY_MS = 3000;
 const CACHED_RATE_KEY = 'dinarLive_cachedRate';
 const CACHED_FETCHED_AT_KEY = 'dinarLive_cachedFetchedAt';
 const CACHED_SOURCES_KEY = 'dinarLive_cachedSources';
+const LEGACY_HISTORY_KEY = 'dinarLive_cachedHistory';
 const CACHED_HISTORY_KEY = 'dinarLive_dailyHistory_v2';
 const LAST_REFRESH_KEY = 'dinarLive_lastRefresh';
 
@@ -187,6 +188,7 @@ export const useExchangeRate = () => {
         localStorage.setItem(CACHED_FETCHED_AT_KEY, nextFetchedAt);
         localStorage.setItem(CACHED_SOURCES_KEY, JSON.stringify(nextSources));
         localStorage.setItem(CACHED_HISTORY_KEY, JSON.stringify(nextHistory));
+        localStorage.removeItem(LEGACY_HISTORY_KEY);
         localStorage.setItem(LAST_REFRESH_KEY, String(Date.now()));
 
         setError(null);
@@ -239,7 +241,7 @@ export const useExchangeRate = () => {
     const lastRefreshTime = getStoredTimestamp(LAST_REFRESH_KEY);
     const now = Date.now();
 
-    if (!rate || (lastRefreshTime && now - lastRefreshTime > FETCH_INTERVAL_MS)) {
+    if (!rate || localStorage.getItem(LEGACY_HISTORY_KEY) !== null || (lastRefreshTime && now - lastRefreshTime > FETCH_INTERVAL_MS)) {
       startFetchCycle(false);
     }
 

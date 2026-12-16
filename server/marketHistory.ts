@@ -15,7 +15,7 @@ const validPrice = (rate: number) => Number.isInteger(rate) && rate >= 120000 &&
 export function sulaymaniyahQuote(text: string): number | null {
   const normalized = text.replace(/[٠-٩۰-۹]/g, ch => String(ch.charCodeAt(0) & 15))
     .replace(/[\u200e\u200f*]/g, '').replace(/[٬،]/g, ',');
-  const match = normalized.match(/(?:^|\n)\s*100\s*\$\s*=\s*(\d{3}[.,]?\d{3})\s+(?:سلێمانی|السليمانية|سليمانية|sulaymaniyah)(?:\s|$)/i)
+  const match = normalized.match(/(?:^|\n)\s*100[^\S\r\n]*\$[^\S\r\n]*=[^\S\r\n]*(\d{3}[.,]?\d{3})[^\S\r\n]+(?:سلێمانی|السليمانية|سليمانية|sulaymaniyah)(?:\s|$)/i)
     ?? normalized.match(/(?:^|\n)\s*(?:سلێمانی|السليمانية|سليمانية|sulaymaniyah)\s*[:\-]?\s*(\d{3}[.,]?\d{3})\s*ع(?:\s|$)/i);
   const price = Number(match?.[1].replace(/[.,]/g, ''));
   return validPrice(price) ? price : null;

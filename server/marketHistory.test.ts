@@ -20,6 +20,11 @@ describe('daily archive', () => {
     expect(parseArchive(JSON.parse(JSON.stringify(quotes)))).toEqual(quotes);
   });
 
+  it('keeps the preceding line separate from a city heading', () => {
+    expect(collectQuotes([post(first.date, '100$=150,000\nسلێمانی\n168,250 ع')])[0].rate).toBe(168250);
+    expect(collectQuotes([post(first.date, '100$=150,000\nسلێمانی')])).toEqual([]);
+  });
+
   it('ignores unrelated prices, ads, missing timestamps and invalid archive data', () => {
     expect(collectQuotes([post(first.date, 'سلێمانی - 07501234567'), post(first.date, '100$=152,000 بغداد'),
       post(first.date, 'سلێمانی\n100$=152,000 دینار'), post('invalid', later.text)])).toEqual([]);
