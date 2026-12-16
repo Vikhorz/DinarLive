@@ -1,0 +1,64 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import App from './App';
+import { useExchangeRate } from './hooks/useExchangeRate';
+import { translations } from './translations';
+
+vi.mock('./hooks/useExchangeRate', () => ({ useExchangeRate: vi.fn() }));
+const t = translations.en;
+const snapshot = {
+  rate: {
+    iqd: 1460, centralBankRate: 1310, cities: { sulaymaniyah: 146000, erbil: 146100, duhok: 146200 },
+    eurPerUsd: 0.9, tryPerUsd: 34, gbpPerUsd: 0.78, irtPerUsd: 42000, updated: '2026-12-16',
+  },
+  sources: [], loading: false, error: null, refetch: vi.fn(), cooldownSeconds: 0,
+  snapshotFetchedAt: null,
+  rateHistory: [{ date: '2026-12-15', rate: 145000 }, { date: '2026-12-16', rate: 146000 }],
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('language', 'en');
+  vi.stubGlobal('scrollTo', vi.fn());
+  vi.mocked(useExchangeRate).mockReturnValue(snapshot);
+});
+
+describe('market dashboard', () => {
+  it('shares the converter across tabs and accepts local digits', () => {
+    render(<App />);
+    const amount = screen.getByRole('textbox', { name: t.amount });
+    expect(amount).toHaveValue('100');
+    expect(screen.getByRole('status', { name: t.result })).toHaveTextContent('146,000');
+    fireEvent.change(amount, { target: { value: '٢٥٠' } });
+    expect(screen.getByRole('status', { name: t.result })).toHaveTextContent('365,000');
+    fireEvent.click(screen.getByRole('button', { name: t.swapCurrencies }));
+    fireEvent.click(screen.getByRole('button', { name: t.calculatorNavLabel }));
+    expect(screen.getByRole('textbox')).toHaveValue('250');
+    expect(screen.getByLabelText(t.from)).toHaveValue('IQD');
+    expect(screen.getByLabelText(t.to)).toHaveValue('USD');
+  });
+
+  it('draws the preview only with enough observations', () => {
+    const view = render(<App />);
+    expect(screen.getByRole('img', { name: t.rateHistoryTitle })).toBeInTheDocument();
+    vi.mocked(useExchangeRate).mockReturnValue({ ...snapshot, rateHistory: snapshot.rateHistory.slice(1) });
+    view.rerender(<App />);
+    expect(screen.queryByRole('img', { name: t.rateHistoryTitle })).toBeNull();
+  });
+
+  it('keeps prices and a retry action with a cached snapshot', () => {
+    vi.mocked(useExchangeRate).mockReturnValue({ ...snapshot, error: 'FAILED_AFTER_RETRIES' });
+    render(<App />);
+    expect(screen.getByRole('alert')).toHaveTextContent(t.errorAfterRetriesTitle);
+    expect(screen.getByText('146,200')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: t.retryButton }));
+    expect(snapshot.refetch).toHaveBeenCalled();
+  });
+
+  it('lists each price once in a keyboard-scrollable ticker', () => {
+    render(<App />);
+    const strip = screen.getByRole('region', { name: t.liveMarketPrices });
+    expect(strip).toHaveAttribute('tabindex', '0');
+    expect(strip.textContent?.split(t.tickerEuroAmount)).toHaveLength(2);
+  });
+});

@@ -49,42 +49,12 @@ export const LastUpdated: React.FC<LastUpdatedProps> = ({ snapshotFetchedAt, loa
     : null;
 
   return (
-    <div className="mt-4 flex flex-col items-center justify-center gap-1 transition-colors duration-300">
-      <div className="theme-text-secondary flex items-center gap-2 text-sm">
-        {loading ? (
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full theme-live-dot opacity-75"></span>
-              <span className="theme-live-dot relative inline-flex rounded-full h-2 w-2"></span>
-            </span>
-            <span>{t.updatingRates}</span>
-          </div>
-        ) : (
-          <>
-            <div className="relative flex h-3 w-3">
-              {ageMs === null || isStale ? (
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-gray-400"></span>
-              ) : (
-                <>
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-                </>
-              )}
-            </div>
-            <span>{timeAgo === null ? t.snapshotAgeUnknown : t.rateSnapshotAge(timeAgo)}</span>
-            {isStale && (
-              <span className="theme-surface-strong theme-text-secondary rounded px-1.5 py-0.5 text-xs">
-                {t.snapshotOlder}
-              </span>
-            )}
-          </>
-        )}
-      </div>
-      {formattedDate !== null && (
-        <div className="theme-text-secondary text-[10px] font-mono tracking-wider md:text-xs">
-          {t.snapshotGeneratedAt(formattedDate)}
-        </div>
-      )}
+    <div className="freshness" title={formattedDate ? t.snapshotGeneratedAt(formattedDate) : undefined}>
+      <span className={isStale || ageMs === null ? 'stale' : ''}>
+        {loading ? t.updatingRates : timeAgo === null ? t.snapshotAgeUnknown : t.rateSnapshotAge(timeAgo)}
+      </span>
+      {isStale && <small>{t.snapshotOlder}</small>}
+      {formattedDate && <small className="sr-only">{t.snapshotGeneratedAt(formattedDate)}</small>}
     </div>
   );
 };

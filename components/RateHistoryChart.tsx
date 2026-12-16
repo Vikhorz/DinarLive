@@ -58,7 +58,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
 
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
-      const width = Math.max(320, rect.width);
+      const width = Math.max(1, rect.width);
       const height = CHART_HEIGHT;
       const padding = { top: 30, right: 24, bottom: 38, left: 62 };
       const rates = processedData.map((entry) => entry.rate);
@@ -74,7 +74,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      const text = getCssVar('--surface-text');
+      const text = getCssVar('--surface-accent');
       const muted = getCssVar('--surface-text-muted');
       const grid = getCssVar('--chart-grid');
       const surface = getCssVar('--surface-muted');
@@ -86,7 +86,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
       ctx.lineWidth = 1;
       ctx.strokeStyle = grid;
       ctx.fillStyle = muted;
-      ctx.font = '700 11px "JetBrains Mono"';
+      ctx.font = '700 11px "Manrope Variable", sans-serif';
 
       for (let index = 0; index <= 4; index += 1) {
         const y = padding.top + ((height - padding.top - padding.bottom) / 4) * index;
@@ -141,7 +141,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
       ctx.fill();
 
       ctx.fillStyle = muted;
-      ctx.font = '700 10px "JetBrains Mono"';
+      ctx.font = '700 10px "Manrope Variable", sans-serif';
       chartPoints.forEach((point) => {
         const dayLabel = point.date.toLocaleDateString(language, { day: 'numeric' });
         ctx.fillText(dayLabel, point.x - 6, height - 14);
@@ -160,7 +160,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
       resizeObserver.disconnect();
       themeObserver.disconnect();
     };
-  }, [processedData]);
+  }, [processedData, language]);
 
   if (!processedData || !stats) {
     return <p className="theme-text-secondary py-4 text-center text-sm">{t.noHistoryData}</p>;
