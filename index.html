@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="ku" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
@@ -24,9 +24,11 @@
       }
       root.dataset.theme = resolvedTheme;
       root.style.colorScheme = resolvedTheme;
-      var lang = localStorage.getItem('language') || 'ku';
-      root.lang = lang;
-      root.dir = lang === 'en' ? 'ltr' : 'rtl';
+      var lang = localStorage.getItem('language');
+      if (lang === 'en' || lang === 'ar') {
+        root.lang = lang;
+        root.dir = lang === 'en' ? 'ltr' : 'rtl';
+      }
     } catch (e) {
       console.error('Theme initialization failed', e);
     }

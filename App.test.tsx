@@ -27,6 +27,29 @@ beforeEach(() => {
 });
 
 describe('localized app controls', () => {
+  it('starts a fresh browser in Kurdish and remembers an explicit language choice', async () => {
+    const user = userEvent.setup();
+    const firstVisit = render(<App />);
+    expect(document.documentElement.lang).toBe('ku');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(screen.getByRole('heading', { name: translations.ku.overview })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: translations.ku.selectLanguage }));
+    await user.click(screen.getByRole('menuitem', { name: 'English' }));
+    firstVisit.unmount();
+    render(<App />);
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(screen.getByRole('heading', { name: translations.en.overview })).toBeInTheDocument();
+  });
+
+  it('falls back to Kurdish when a saved language is unsupported', () => {
+    localStorage.setItem('language', 'fr');
+    render(<App />);
+    expect(document.documentElement.lang).toBe('ku');
+    expect(document.documentElement.dir).toBe('rtl');
+  });
+
   it.each(['ku', 'ar', 'en'] as const)('names navigation and refresh in %s', (language) => {
     localStorage.setItem('language', language);
     const t = translations[language];

@@ -1,5 +1,5 @@
-import '@fontsource-variable/manrope/index.css';
-import '@fontsource-variable/vazirmatn/index.css';
+import '@fontsource-variable/noto-kufi-arabic/index.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';

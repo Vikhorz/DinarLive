@@ -86,7 +86,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
       ctx.lineWidth = 1;
       ctx.strokeStyle = grid;
       ctx.fillStyle = muted;
-      ctx.font = '700 11px "Manrope Variable", sans-serif';
+      ctx.font = '700 11px "JetBrains Mono Variable", "Noto Kufi Arabic Variable", monospace';
 
       for (let index = 0; index <= 4; index += 1) {
         const y = padding.top + ((height - padding.top - padding.bottom) / 4) * index;
@@ -141,7 +141,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
       ctx.fill();
 
       ctx.fillStyle = muted;
-      ctx.font = '700 10px "Manrope Variable", sans-serif';
+      ctx.font = '700 10px "JetBrains Mono Variable", "Noto Kufi Arabic Variable", monospace';
       chartPoints.forEach((point) => {
         const dayLabel = point.date.toLocaleDateString(language, { day: 'numeric', timeZone: 'UTC' });
         ctx.fillText(dayLabel, point.x - 6, height - 14);

@@ -6,6 +6,10 @@ const postcss = require('postcss');
 const dir = './dist/assets/';
 const css = fs.readdirSync(dir).filter(f => f.endsWith('.css')).map(f => fs.readFileSync(dir + f, 'utf8')).join('\n');
 const rules = postcss.parse(css);
+const html = fs.readFileSync('./dist/index.html', 'utf8');
+assert.match(html, /<html\b[^>]*lang="ku"[^>]*dir="rtl"/, 'Start in Kurdish before JavaScript runs');
+assert.match(read('body', 'font-family', 390), /Noto Kufi Arabic/);
+assert.match(read('.font-data', 'font-family', 390), /JetBrains Mono/);
 function read(selector, prop, width, reduce = false) {
   let result;
   rules.walkRules(r => {

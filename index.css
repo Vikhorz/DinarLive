@@ -47,11 +47,15 @@ body {
   margin: 0;
   background: var(--app-bg);
   color: var(--surface-text);
-  font: 500 15px/1.5 'Manrope Variable', 'Vazirmatn Variable', sans-serif;
+  font-family: 'Noto Kufi Arabic Variable', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
   -webkit-text-size-adjust: 100%;
 }
-html[dir=rtl] body { font-size: 16px; }
+html[dir=rtl] body { font-size: 16px; line-height: 1.75; }
+html[dir=rtl] :is(h1, h2) { line-height: 1.65; }
 html[dir=rtl] .forward { transform: scaleX(-1); }
 button, select { cursor: pointer; }
 button { transition: color .16s, background-color .16s, transform .16s var(--ease); }
@@ -227,7 +231,11 @@ footer button { padding: 8px; }
 .dialog-panel h2 { line-height: 1.5; }
 .dialog-panel button { border-radius: 12px; }
 .dialog-panel a { overflow-wrap: anywhere; }
-.font-data { font-variant-numeric: tabular-nums; }
+.font-data, .quote > bdi, .official bdi, .cities bdi, .currency-row bdi,
+.metal-row bdi, .gold strong, .money-row input, .money-row output {
+  font-family: 'JetBrains Mono Variable', 'Noto Kufi Arabic Variable', monospace;
+  font-variant-numeric: tabular-nums;
+}
 .theme-shadow-soft { box-shadow: var(--shadow); }
 @media (max-width: 1050px) {
   .dashboard { gap: 16px; grid-template-columns: minmax(0,1.4fr) minmax(340px,1fr); }
