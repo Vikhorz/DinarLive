@@ -1,5 +1,6 @@
 import type { RateHistoryEntry } from '../types';
 import { historyForRange, isMarketDay, marketDay } from '../utils/history.js';
+import seed from './historySeed.json' with { type: 'json' };
 
 export interface DailyQuote extends RateHistoryEntry {
   observedAt: string;
@@ -7,7 +8,7 @@ export interface DailyQuote extends RateHistoryEntry {
 }
 
 type Post = { text: string; date: string; id: string | null; source: { url: string } };
-const archiveUrl = 'https://raw.githubusercontent.com/Vikhorz/DinarLive/rate-history/daily.json';
+const archiveRoot = 'https://raw.githubusercontent.com/Vikhorz/DinarLive/refs/heads';
 const validPrice = (rate: number) => Number.isInteger(rate) && rate >= 120000 && rate <= 250000;
 
 // Match the named city on the same price line, or its own heading followed by
@@ -56,14 +57,21 @@ export function parseArchive(value: unknown): DailyQuote[] {
   return value;
 }
 
-let lastArchive: DailyQuote[] = [];
+// Bootstrap a cold server during a GitHub outage. mergeQuotes still applies
+// rolling retention and replaces older observations with newer dated posts.
+let lastArchive = parseArchive(seed);
 export async function loadArchive(): Promise<DailyQuote[]> {
-  try {
-    const response = await fetch(archiveUrl, { signal: AbortSignal.timeout(4000) });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    lastArchive = parseArchive(await response.json());
-  } catch (error) {
-    console.warn('Daily archive unavailable, retaining previous observations', error);
+  for (const branch of ['rate-history', 'rate-history-backup']) {
+    try {
+      const response = await fetch(`${archiveRoot}/${branch}/daily.json`, { signal: AbortSignal.timeout(3000) });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const observations = parseArchive(await response.json());
+      if (!observations.length) throw new Error('Empty daily archive');
+      lastArchive = observations;
+      break;
+    } catch (error) {
+      console.warn(`Could not read ${branch}`, error);
+    }
   }
   return lastArchive;
 }

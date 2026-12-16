@@ -1,9 +1,48 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { marketDay, historyForRange } from '../utils/history';
 import { collectQuotes, mergeQuotes, parseArchive } from './marketHistory';
 
 const post = (date: string, text: string, id = '15') => ({
   source: { title: 'Iraq Borsa', url: 'https://t.me/s/iraqborsa' }, text, date, id,
+});
+
+describe('archive recovery on a fresh API instance', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  it.each([404, 200])('reads the mirror when the primary is missing or empty (HTTP %i)', async status => {
+    const { loadArchive } = await import('./marketHistory');
+    const mirror = collectQuotes([first, post('2026-12-14T12:00:00Z', later.text, '17')]);
+    const fetch = vi.fn(async (url: string) => url.endsWith('/rate-history-backup/daily.json')
+      ? Response.json(mirror) : Response.json([], { status }));
+    vi.stubGlobal('fetch', fetch);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await loadArchive()).toEqual(mirror);
+  });
+
+  it('keeps the most recent successful archive during an outage', async () => {
+    const { loadArchive } = await import('./marketHistory');
+    const primary = collectQuotes([first]);
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json(primary)).mockRejectedValue(new Error('offline'));
+    vi.stubGlobal('fetch', fetch);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await loadArchive()).toEqual(primary);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(await loadArchive()).toEqual(primary);
+  });
+
+  it('has a verified starting archive when both branches are unreachable on cold start', async () => {
+    const { loadArchive } = await import('./marketHistory');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const rows = await loadArchive();
+    expect(rows.length).toBeGreaterThanOrEqual(307);
+    expect(new Set(rows.map(q => q.date)).size).toBe(rows.length);
+    expect(rows).toContainEqual(expect.objectContaining({ date: '2026-12-16', rate: 168300 }));
+  });
 });
 const first = post('2026-12-15T21:10:00Z', '*100$=167,000 هەولێر*\n*100$=168,250 سلێمانی سوور*\n*100$=168,500 دهۆک*');
 const later = post('2026-12-16T15:00:00Z', 'سلێمانی\n١٦٨.٣٠٠ ع\n168.200 ط', '16');
