@@ -26,6 +26,24 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('market dashboard', () => {
+  it.each(['ku', 'ar', 'en'] as const)('keeps the gold quote separate from its illustration in %s', language => {
+    localStorage.setItem('language', language);
+    const copy = translations[language];
+    const goldPrices = {
+      date: null, karat21: 1350000, karat22: null, karat18: null,
+      karat14: null, karat12: null, karat9: null, ounceUsd: null,
+    };
+    vi.mocked(useExchangeRate).mockReturnValue({ ...snapshot, rate: { ...snapshot.rate, goldPrices } });
+    render(<App />);
+    const button = screen.getByRole('button', { name: /1,350,000 IQD/ });
+    expect(button.querySelector('.gold-copy')).toHaveTextContent(copy.goldTitle);
+    expect(button.querySelector('.gold-copy')).toHaveTextContent('1,350,000 IQD');
+    expect(button.querySelector('.gold-copy')).toHaveTextContent(copy.goldPerMithqal);
+    expect(button.querySelector(':scope > svg.bullion')).toHaveAttribute('width', '64');
+    fireEvent.click(button);
+    expect(screen.getByRole('dialog', { name: copy.goldTitle })).toBeInTheDocument();
+  });
+
   it('shows Sorani dates and comma-separated rates on both Kurdish history views', () => {
     localStorage.setItem('language', 'ku');
     vi.mocked(useExchangeRate).mockReturnValue({

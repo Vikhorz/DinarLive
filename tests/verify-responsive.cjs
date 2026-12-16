@@ -23,6 +23,12 @@ function read(selector, prop, width, reduce = false) {
 }
 for (const width of [320,375,390,620,768,880,881,1024,1280,1440]) {
   const mobile = width <= 880;
+  const goldColumns = read('.gold', 'grid-template-columns', width);
+  assert.match(goldColumns, /^\d+px minmax\(0,\s*1fr\) \d+px$/, 'Keep the price between the gold icon and arrow');
+  assert.ok(parseInt(goldColumns, 10) <= 64, 'Keep the gold icon compact');
+  assert.equal(read('.bullion', 'max-width', width), '100%', 'Constrain the gold SVG to its column');
+  assert.equal(read('.bullion', 'height', width), 'auto');
+  assert.equal(read('.gold-copy', 'min-width', width), '0');
   const columns = read('.dashboard', 'grid-template-columns', width);
   assert.equal((columns.match(/minmax/g)||[]).length, mobile ? 1 : 2);
   assert.equal(read('.masthead nav','position',width) === 'fixed', mobile);

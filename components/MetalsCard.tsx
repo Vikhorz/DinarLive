@@ -12,7 +12,7 @@ interface MetalsCardProps {
 
 function Bullion() {
   return (
-    <svg viewBox="0 0 126 94" className="bullion" aria-hidden="true">
+    <svg width="64" height="48" viewBox="0 0 126 94" className="bullion" aria-hidden="true">
       <defs>
         <linearGradient id="gold-face" x2=".9" y2=".4">
           <stop stopColor="#ce8315" /><stop offset=".45" stopColor="#ffd56b" /><stop offset="1" stopColor="#d98c14" />
@@ -45,9 +45,13 @@ export const MetalsCard: React.FC<MetalsCardProps> = ({ metals, iqdPerUsd, t, go
       <div className="list-heading"><h2>{t.metalsTitle}</h2><span>{t.metalsPriceUnit}</span></div>
       {gold && <button className="gold" onClick={onOpenGold}>
         <Bullion />
-        <span>{t.goldTitle} · {t.goldKaratWord} 21</span>
-        <strong dir="ltr">{gold.karat21 != null ? gold.karat21.toLocaleString('en-US') + ' IQD' : t.goldPendingLabel}</strong>
-        <span>{t.goldSellPriceLabel} · {t.goldPerMithqal}</span>
+        <span className="gold-copy">
+          <span>{t.goldTitle} · {t.goldKaratWord} 21</span>
+          <strong dir={gold.karat21 != null ? 'ltr' : 'auto'}>
+            {gold.karat21 != null ? gold.karat21.toLocaleString('en-US') + ' IQD' : t.goldPendingLabel}
+          </strong>
+          <span>{t.goldSellPriceLabel} · {t.goldPerMithqal}</span>
+        </span>
         <ChevronRight size={18} className="forward" />
       </button>}
       {rows.map(([name, price, date], i) => <div className="metal-row" key={name}>
