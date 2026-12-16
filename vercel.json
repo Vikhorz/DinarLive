@@ -1,1 +1,1 @@
-{ "git": { "deploymentEnabled": { "rate-history": false } } }
+{ "git": { "deploymentEnabled": { "rate-history": false, "rate-history-backup": false } } }
