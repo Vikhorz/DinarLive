@@ -87,7 +87,7 @@ export function RateDisplay({ rate, history, language, t, onHistory }: RateProps
         {valid.length > 1 && <span>{t.lowLabel} <bdi>{format(Math.min(...valid.map(p => p.rate)))}</bdi> · {t.highLabel} <bdi>{format(Math.max(...valid.map(p => p.rate)))}</bdi></span>}
       </div>
       {valid.length > 1 ? <Trend history={valid} language={language} t={t} /> :
-        <div className="no-preview">{valid.length ? t.chartSingleEntrySummary(new Date(valid[0].date).toLocaleDateString(language), format(valid[0].rate)) : t.noHistoryData}</div>}
+        <div className="no-preview">{valid.length ? t.chartSingleEntrySummary(new Date(valid[0].date).toLocaleDateString(language, { dateStyle: 'medium', timeZone: 'UTC' }), format(valid[0].rate)) : t.noHistoryData}</div>}
       <div className="cities" role="group" aria-label={t.regionalRatesTitle}>
         {cities.map(([name, price]) => <div key={name}>
           <span><MapPin size={14} />{name}</span><bdi>{format(price)}</bdi>

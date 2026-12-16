@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { useExchangeRate } from './hooks/useExchangeRate';
 import { translations } from './translations';
@@ -23,6 +23,8 @@ beforeEach(() => {
   vi.mocked(useExchangeRate).mockReturnValue(snapshot);
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('market dashboard', () => {
   it('shares the converter across tabs and accepts local digits', () => {
     render(<App />);
@@ -38,12 +40,47 @@ describe('market dashboard', () => {
     expect(screen.getByLabelText(t.to)).toHaveValue('USD');
   });
 
+  it('normalizes pasted local decimals and exposes the selected currency in the result', () => {
+    render(<App />);
+    const input = screen.getByRole('textbox');
+    fireEvent.paste(input, { clipboardData: { getData: () => '١٬٢٣٤٫٥' } });
+    expect(input).toHaveValue('1234.5');
+    expect(screen.getByRole('status', { name: t.result })).toHaveTextContent('1,802,370 IQD');
+  });
+
+  it.each(['ku', 'ar', 'en'] as const)('retains working controls and theme in %s', language => {
+    localStorage.setItem('language', language);
+    const copy = translations[language];
+    render(<App />);
+    expect(document.documentElement.dir).toBe(language === 'en' ? 'ltr' : 'rtl');
+    fireEvent.click(screen.getByRole('button', { name: copy.switchToDarkMode }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    fireEvent.click(screen.getByRole('button', { name: /1 EUR/ }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '500' }));
+    expect(screen.getByRole('textbox')).toHaveValue('500');
+  });
+
   it('draws the preview only with enough observations', () => {
     const view = render(<App />);
     expect(screen.getByRole('img', { name: t.rateHistoryTitle })).toBeInTheDocument();
     vi.mocked(useExchangeRate).mockReturnValue({ ...snapshot, rateHistory: snapshot.rateHistory.slice(1) });
     view.rerender(<App />);
     expect(screen.queryByRole('img', { name: t.rateHistoryTitle })).toBeNull();
+  });
+
+  it('shows loading on pages missing rates while retaining cached history', () => {
+    vi.mocked(useExchangeRate).mockReturnValue({ ...snapshot, rate: null, loading: true,
+      rateHistory: snapshot.rateHistory.slice(1) });
+    render(<App />);
+    expect(screen.getByRole('status', { name: t.loadingTitle })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: t.calculatorNavLabel }));
+    expect(screen.getByRole('status', { name: t.loadingTitle })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: t.chartNavLabel }));
+    expect(screen.getByText(t.dailyRatesDisclosure)).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: t.loadingTitle })).toBeNull();
   });
 
   it('keeps prices and a retry action with a cached snapshot', () => {

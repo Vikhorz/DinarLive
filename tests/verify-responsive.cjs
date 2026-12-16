@@ -1,0 +1,34 @@
+// Run with node tests/verify-responsive.cjs after npm run build.
+// This checks compiled rules, not rendering or measured text widths.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const postcss = require('postcss');
+const dir = './dist/assets/';
+const css = fs.readdirSync(dir).filter(f => f.endsWith('.css')).map(f => fs.readFileSync(dir + f, 'utf8')).join('\n');
+const rules = postcss.parse(css);
+function read(selector, prop, width, reduce = false) {
+  let result;
+  rules.walkRules(r => {
+    if (!r.selectors.includes(selector)) return;
+    const query = r.parent.params || '';
+    const limit = query.match(/max-width:\s*(\d+)px/);
+    if ((limit && width > Number(limit[1])) || (query.includes('reduced-motion') && !reduce)) return;
+    r.walkDecls(prop, d => {result = d.value;});
+  });
+  return result;
+}
+for (const width of [320,375,390,620,768,880,881,1024,1280,1440]) {
+  const mobile = width <= 880;
+  const columns = read('.dashboard', 'grid-template-columns', width);
+  assert.equal((columns.match(/minmax/g)||[]).length, mobile ? 1 : 2);
+  assert.equal(read('.masthead nav','position',width) === 'fixed', mobile);
+  if (mobile) assert.match(read('main.wrap','padding-bottom',width), /safe-area-inset-bottom/);
+  assert.equal(read('*','animation',width,true), 'none');
+  assert.equal(read('*','transition',width,true), 'none');
+  assert.equal(read('.price-strip','overflow-x',width),'auto');
+  assert.equal(read('.price-strip','animation',width), undefined);
+  console.log(width + 'px: ' + columns + ', ' + (mobile ? 'safe-area bottom nav' : 'header nav') + ', reduced motion OK');
+}
+assert.ok(!css.includes('cdn.tailwindcss.com'));
+for (const code of ['iq','us','gb','tr','eu','ir']) assert.match(read('.flag-'+code,'background-image',390), /url\(/);
+console.log('Six currency flags in production CSS');

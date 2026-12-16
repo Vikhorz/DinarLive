@@ -26,7 +26,7 @@ const normalizeNumericInput = (value: string) =>
     .replace(/[۰-۹]/g, (char) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(char)));
 
 const sanitizeAmountInput = (rawValue: string) => {
-  const normalized = normalizeNumericInput(rawValue).replace(/,/g, '').trim();
+  const normalized = normalizeNumericInput(rawValue).replace(/[,٬]/g, '').replace(/٫/g, '.').trim();
   const digitsAndDotOnly = normalized.replace(/[^\d.]/g, '');
   const firstDotIndex = digitsAndDotOnly.indexOf('.');
   const collapsed =
@@ -111,7 +111,7 @@ export const Calculator: React.FC<CalculatorProps> = ({ rates, t, onCurrencySele
         <div className="money-field">
           <span>{t.result}</span>
           <div className="money-row">
-            <output aria-label={t.result} dir="ltr">{result}</output>
+            <output aria-label={t.result} dir="ltr">{result}<span className="sr-only"> {toCurrency}</span></output>
             {selector(false)}
           </div>
         </div>

@@ -143,7 +143,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
       ctx.fillStyle = muted;
       ctx.font = '700 10px "Manrope Variable", sans-serif';
       chartPoints.forEach((point) => {
-        const dayLabel = point.date.toLocaleDateString(language, { day: 'numeric' });
+        const dayLabel = point.date.toLocaleDateString(language, { day: 'numeric', timeZone: 'UTC' });
         ctx.fillText(dayLabel, point.x - 6, height - 14);
       });
     };
@@ -167,7 +167,7 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
   }
 
   const locale = language;
-  const formatDate = (date: Date) => date.toLocaleDateString(locale, { dateStyle: 'medium' });
+  const formatDate = (date: Date) => date.toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const formatRate = (rate: number) => rate.toLocaleString(locale);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -181,13 +181,13 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
     setTooltip({
       x: closest.x,
       y: closest.y,
-      date: closest.date.toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' }),
+      date: formatDate(closest.date),
       rate: closest.rate,
     });
   };
 
   return (
-    <div className="theme-chart theme-surface-card theme-border theme-shadow-soft relative w-full overflow-hidden rounded-lg border p-5 transition-transform duration-200 hover:-translate-y-0.5">
+    <div className="theme-chart theme-surface-card theme-border theme-shadow-soft relative w-full overflow-hidden rounded-lg border p-5">
       <div className="mb-4 grid grid-cols-3 gap-3">
         <div className="theme-surface-muted theme-border rounded-lg border p-3">
           <p className="theme-text-secondary font-data text-[10px] font-black uppercase">{t.highLabel}</p>
@@ -227,9 +227,9 @@ export const RateHistoryChart: React.FC<RateHistoryChartProps> = ({ history, lan
             <div
               className="theme-tooltip pointer-events-none absolute rounded-lg border p-2 text-center shadow-xl"
               style={{
-                left: `${tooltip.x}px`,
+                left: `clamp(70px, ${tooltip.x}px, 100% - 70px)`,
                 top: `${tooltip.y}px`,
-                transform: tooltip.x > 260 ? 'translate(-90%, -115%)' : 'translate(-10%, -115%)',
+                transform: tooltip.y < 68 ? 'translate(-50%, 12%)' : 'translate(-50%, -112%)',
               }}
             >
               <p className="font-data text-xs font-black">{formatRate(tooltip.rate)}</p>

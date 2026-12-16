@@ -141,8 +141,8 @@ h2 { font-size: 20px; font-weight: 800; line-height: 1.4; }
 .cities span { gap: 5px; }
 .cities bdi { display: block; font-size: 20px; font-weight: 800; margin-top: 4px; }
 .converter { gap: 20px; }
-.convert-fields { display: grid; gap: 13px; position: relative; }
-.money-field { padding: 15px 17px 18px; border-radius: 15px; background: var(--surface-muted); border: 1px solid var(--surface-border); }
+.convert-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 13px; position: relative; }
+.money-field { position: relative; padding: 15px 17px 18px; border-radius: 15px; background: var(--surface-muted); border: 1px solid var(--surface-border); }
 .money-field:focus-within { border-color: var(--surface-accent); box-shadow: 0 0 0 3px var(--tint); }
 .money-field > :first-child { font-size: 13px; font-weight: 650; color: var(--surface-text-muted); }
 .money-row { margin-top: 5px; }
@@ -154,7 +154,7 @@ h2 { font-size: 20px; font-weight: 800; line-height: 1.4; }
 .currency-choice:focus-within { outline: 2px solid var(--surface-accent); }
 .currency-choice select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
 .currency-choice .flag { width: 21px; height: 21px; }
-.swap { display: grid; place-items: center; width: 44px; height: 44px; border: 4px solid var(--surface-card); border-radius: 50%; position: absolute; top: calc(50% - 22px); left: calc(50% - 22px); z-index: 1; }
+.swap { display: grid; place-items: center; width: 44px; height: 44px; border: 4px solid var(--surface-card); border-radius: 50%; position: absolute; grid-row: 1; bottom: -28px; left: calc(50% - 22px); z-index: 1; }
 .swap svg { transition: transform .32s var(--ease); }
 .amounts { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
 .amounts button { border: 1px solid var(--surface-border); border-radius: 10px; padding: 8px 1px; font-weight: 700; font-size: 13px; }
@@ -218,6 +218,8 @@ footer button { padding: 8px; }
 .theme-text-secondary { color: var(--surface-text-muted); }
 .theme-text-accent { color: var(--surface-accent); }
 .theme-surface-inverted { color: white; background: #007b60; }
+.theme-tone-sky { background: var(--tint); border-color: var(--surface-border); }
+.theme-tone-sky-text { color: var(--surface-accent); }
 .theme-divider { background-color: var(--surface-border); }
 .theme-tooltip { background-color: var(--surface-text); color: var(--surface-card); }
 .theme-backdrop { background: #061d2080; backdrop-filter: blur(5px); }

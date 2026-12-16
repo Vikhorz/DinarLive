@@ -100,7 +100,7 @@ export default function App(): React.ReactElement {
     [iqdRateValue, eurPerUsdValue, tryPerUsdValue, gbpPerUsdValue, irtPerUsdValue],
   );
 
-  const isCompletelyEmpty = loading && !rate && rateHistory.length === 0 && !error;
+  const showPlaceholders = loading && !error && (activePage === 'chart' ? rateHistory.length === 0 : !rate);
 
   const handleManualRefresh = async () => {
     if (loading) return;
@@ -203,7 +203,7 @@ export default function App(): React.ReactElement {
         </div>}
 
         <div className="view" key={activePage}>
-          {isCompletelyEmpty && <div className="dashboard placeholders" role="status" aria-label={t.loadingTitle}>
+          {showPlaceholders && <div className="dashboard placeholders" role="status" aria-label={t.loadingTitle}>
             <div className="panel" /><div className="panel" />
           </div>}
           {activePage === 'home' && rate && <>
@@ -219,7 +219,7 @@ export default function App(): React.ReactElement {
             <MarketTicker items={tickerItems} t={t} />
           </>}
           {activePage === 'calculator' && rate && <div className="solo">{calculator}</div>}
-          {activePage === 'chart' && !isCompletelyEmpty &&
+          {activePage === 'chart' && !showPlaceholders &&
             <div className="history-detail"><RateHistoryChart history={rateHistory} language={language} t={t} /></div>}
         </div>
         <footer>
@@ -247,7 +247,7 @@ export default function App(): React.ReactElement {
       )}
       {rate?.goldPrices && <GoldModal gold={rate.goldPrices} isOpen={isGoldModalOpen} onClose={() => setIsGoldModalOpen(false)} t={t} />}
 
-      {CHAT_ENABLED && !isCompletelyEmpty && (
+      {CHAT_ENABLED && !showPlaceholders && (
         <ChatDialog isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} rate={rate} t={t} />
       )}
 

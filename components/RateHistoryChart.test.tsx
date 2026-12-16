@@ -29,7 +29,7 @@ class MockPath2D {
 }
 
 const formatDate = (date: string, language: string) =>
-  new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(date));
+  new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date));
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', MockResizeObserver);
@@ -152,6 +152,14 @@ describe('RateHistoryChart accessible data', () => {
     expect(rows).toHaveLength(2);
     expect(rows[1]).toHaveTextContent(formatDate(singleEntry[0].date, 'en'));
     expect(rows[1]).toHaveTextContent(singleEntry[0].rate.toLocaleString('en'));
+  });
+
+  it('keeps date-only market observations on their original calendar day', () => {
+    const t = translations.en;
+    const formatter = vi.spyOn(Date.prototype, 'toLocaleDateString');
+    render(<RateHistoryChart history={[{ date: '2026-12-16', rate: 146000 }]} t={t} language="en" />);
+    expect(formatter).toHaveBeenCalledWith('en', { dateStyle: 'medium', timeZone: 'UTC' });
+    expect(screen.getByText(t.chartSingleEntrySummary('Dec 16, 2026', '146,000'))).toBeInTheDocument();
   });
 
   it('ignores malformed history dates', async () => {
