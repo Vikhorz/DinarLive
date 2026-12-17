@@ -1834,5 +1834,11 @@
     "rate": 168300,
     "observedAt": "2026-12-16T15:20:36.000Z",
     "source": "https://t.me/iraqborsa/31267"
+  },
+  {
+    "date": "2026-12-17",
+    "rate": 168300,
+    "observedAt": "2026-12-17T13:18:34.000Z",
+    "source": "https://t.me/iraqborsa/31292"
   }
 ]
