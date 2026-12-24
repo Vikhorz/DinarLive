@@ -1834,5 +1834,11 @@
     "rate": 168500,
     "observedAt": "2026-12-23T15:30:53.000Z",
     "source": "https://t.me/iraqborsa/31454"
+  },
+  {
+    "date": "2026-12-24",
+    "rate": 168400,
+    "observedAt": "2026-12-24T12:49:48.000Z",
+    "source": "https://t.me/bazari_dolaraka/39411"
   }
 ]
