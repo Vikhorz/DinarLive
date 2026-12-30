@@ -1,96 +1,119 @@
 # DinarLive
-A modern, real-time currency exchange tracker for Iraqi Dinar from Local Market rates. DinarLive now uses a server-side API to collect market prices from trusted public sources alongside the official Central Bank of Iraq rate.
 
-<img width="2515" height="1272" alt="dark-v1 4" src="https://github.com/user-attachments/assets/58015b02-3360-4dc1-a7dd-3cf9ae184e83" />
+Compare the market price of **100 USD in Iraqi dinars** across Sulaymaniyah, Erbil, and Duhok. See the Central Bank of Iraq’s official rate alongside local quotes, convert currencies, and explore a year of recorded prices.
 
-<img width="2525" height="1265" alt="light-v1 4" src="https://github.com/user-attachments/assets/9b2a1143-c8a0-485a-81a3-c5c6c78bbdc4" />
+[Open DinarLive](https://dinar-live.vercel.app/) · [View the rates API](https://dinar-live.vercel.app/api/rates) · [Run locally](#run-locally) · [Daily archive](#daily-archive)
 
-# Run and deploy DinarLive
-This contains everything you need to run your app either locally or deploying it.
+[![DinarLive desktop dashboard showing the USD to IQD quote, weekly chart, regional prices, converter, and metals](docs/screenshots/desktop.png)](https://dinar-live.vercel.app/)
 
-## Run Locally
+## On mobile
 
-**Prerequisites:**  Node.js
+| Market · کوردی | Converter · English | History · العربية |
+| :---: | :---: | :---: |
+| [![Kurdish market overview with a seven-day chart and three city prices](docs/screenshots/mobile-market.png)](docs/screenshots/mobile-market.png) | [![English converter showing 500 USD in IQD in dark mode](docs/screenshots/mobile-converter.png)](docs/screenshots/mobile-converter.png) | [![Arabic one-month history with the high, low, average, and recorded days](docs/screenshots/mobile-history.png)](docs/screenshots/mobile-history.png) |
 
-1. Install dependencies:
-   `npm install`
-2. Create `.env.local` from `.env.example`.
-3. Run the app:
-   `npm run dev`
+*Screenshots from the live website. Prices reflect the time of capture.*
 
-The live exchange rates come from a backend `/api/rates` endpoint.
+## Using DinarLive
 
-## Data Sources
+- **Markets** — Check the latest quote and its comparison date. Inspect the weekly chart by touch, pointer, or arrow keys. Open the gold quote for prices by karat.
+- **Calculator** — Convert between USD, IQD, EUR, GBP, TRY, and Iranian toman (IRT). The dashboard and calculator share the amount and selected currencies.
+- **History** — Choose a week, one month, six months, or one year. The chart, statistics, and daily table use the same observations.
 
-- Local market rates are fetched server-side from public Telegram market channels.
-- The official USD rate is fetched server-side from the [Central Bank of Iraq](https://cbi.iq/).
-- Global FX rates for EUR, TRY, GBP, and IRR are fetched from [ExchangeRate-API open access](https://www.exchangerate-api.com/docs/free).
+DinarLive opens in Kurdish (Sorani) on a first visit. It also supports Arabic and English, light and dark themes, and reduced motion. You can pause the price ticker or enable it manually. The browser remembers your preference.
 
-## Daily history
+## Run locally
 
-The [archive workflow](https://github.com/Vikhorz/DinarLive/actions/workflows/daily-rates.yml) runs at 18:23 and 00:23 Baghdad time. You can also run it manually from GitHub Actions on `main`. It revisits recent public posts, keeps the latest dated Sulaymaniyah quote in IQD per 100 USD for each Baghdad day, and trims the active file to one calendar year. Each entry includes the original post link and timestamp.
+Use **Node.js 24** and npm. The web app uses React, TypeScript, and Vite. The Vite development server also serves the rates API, so the default setup needs one process and no API keys.
 
-The workflow publishes [daily.json](https://github.com/Vikhorz/DinarLive/blob/rate-history/daily.json) to `rate-history` and `rate-history-backup` together. Both branches point to the same data commit. Keep both separate from `main`. If one disappears, the next run restores it from the other before fetching prices. A failed fetch or divergent branches cannot overwrite the archive. If both branches are missing, restore a known good data commit before running the workflow.
+```sh
+git clone https://github.com/Vikhorz/DinarLive.git
+cd DinarLive
+npm ci
+npm run dev
+```
 
-The website and iOS app both read `rateHistory` from [the rates API](https://dinar-live.vercel.app/api/rates). If the primary archive is unavailable, invalid or empty, the API tries the backup, then its last successful in-memory copy. A new server starts with the verified December 16, 2026 snapshot in `server/historySeed.json`, matching the iOS fallback. The same rolling calendar cutoff applies to the snapshot.
+Open [localhost:3000](http://localhost:3000) or use the URL printed by Vite. An internet connection is required to fetch current prices.
 
-The rates API combines the archive with newer dated posts. Week shows the last seven calendar days, including today. The other filters cover one month, six months, or a year. The chart, statistics and table use only days with a recorded quote. Days without one are excluded from the average.
+### Verify a change
+
+```sh
+npm test
+npx tsc --noEmit
+npm run build
+node tests/verify-responsive.cjs
+```
+
+The final check reads the compiled CSS in `dist`, so run it after the build.
+
+## Rates API
+
+The website and iOS app share [`GET /api/rates`](https://dinar-live.vercel.app/api/rates). The server combines public market quotes with official and international rates. See the [rates service](server/ratesService.ts) for the aggregation logic.
+
+**Check the unit before comparing prices.** The API returns current exchange rates per dollar and market history per hundred dollars.
+
+| Response field | Meaning |
+| --- | --- |
+| `rate.iqd` | Sulaymaniyah market rate in IQD per **1 USD** |
+| `rate.centralBankRate` | Official rate in IQD per **1 USD** |
+| `rate.cities` | Regional quotes in IQD per **100 USD** |
+| `rateHistory[]` | Baghdad calendar date and market price in IQD per **100 USD** |
+| `sources` | Links to the sources used for the snapshot |
+| `fetchedAt` | UTC timestamp of the server snapshot |
+
+To compare the current market rate with a historical entry, use `rate.iqd * 100`. A snapshot timestamp tells you when the server fetched the data. Individual metal prices can have earlier publication dates.
+
+### Data sources
+
+| Data | Source |
+| --- | --- |
+| Local market and city rates | [Iraq Borsa](https://t.me/s/iraqborsa) and [Bazari Dolaraka](https://t.me/s/bazari_dolaraka) |
+| Official USD selling rate | [Central Bank of Iraq](https://cbi.iq/news/view/3355) |
+| International exchange rates | [ExchangeRate-API](https://www.exchangerate-api.com/docs/free), with Iranian rials converted to toman |
+| Gold and other metals | [Borsay Kurdistan](https://t.me/s/BorsayKurdistan) and [Yar Gold](https://t.me/s/YarGold_Co) |
+
+## Daily archive
+
+The [archive workflow](https://github.com/Vikhorz/DinarLive/actions/workflows/daily-rates.yml) is scheduled for **00:23 and 18:23 Baghdad time**. It revisits recent posts and keeps the latest dated Sulaymaniyah quote for each day, including the source link and timestamp. The active archive covers one rolling calendar year.
+
+The API merges archived observations with newer dated quotes. The weekly view covers the last seven calendar days, including today. Days without a recorded price are left out of the average. The site shows how many days have data for the selected period.
+
+<details>
+<summary>Archive maintenance and recovery</summary>
+
+Run the [workflow](.github/workflows/daily-rates.yml) manually from GitHub Actions on `main` when needed. It publishes the same data commit to [`rate-history`](https://github.com/Vikhorz/DinarLive/blob/rate-history/daily.json) and [`rate-history-backup`](https://github.com/Vikhorz/DinarLive/blob/rate-history-backup/daily.json). Keep both branches separate from `main`.
+
+- If one branch disappears, the next run restores it from the other.
+- If the branches diverge or a fetch fails, the workflow prevents an archive overwrite. Inspect the workflow log before retrying.
+- If both branches disappear, restore a known good data commit before rerunning the workflow.
+
+If the primary archive is unavailable, invalid, or empty, the API tries the backup and then its last successful in-memory copy. A new server starts with the [bundled snapshot](server/historySeed.json). The same rolling cutoff applies to fallback data.
+
+</details>
 
 ## Deployment
 
-### Vercel
+**Vercel** runs the Vite frontend and [rates function](api/rates.ts) on the same origin. Use `npm run build` and the `dist` output directory. Leave `VITE_API_BASE_URL` unset for this setup.
 
-Vercel is the easiest deployment target for the current codebase.
+**Render** uses the included [Blueprint](render.yaml) to create a static site and an Express service. Set `VITE_API_BASE_URL` to the backend URL before building the frontend. Set `FRONTEND_ORIGIN` to the frontend origin on the backend. The service starts with `npm run start:backend` and exposes `GET /healthz`.
 
-- The frontend builds as a normal Vite app.
-- The backend runs through [`api/rates.ts`](./api/rates.ts) as a Vercel Function.
-- No `VITE_API_BASE_URL` is required when frontend and API are deployed together on the same Vercel project.
+<details>
+<summary>Optional environment variables</summary>
 
-### Render
+For local overrides, copy [`.env.example`](.env.example) to `.env.local` and restart Vite. Keep server credentials out of variables prefixed with `VITE_`, which are exposed to the browser.
 
-This repo is now ready for a two-service Render setup:
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Frontend | API base URL for deployments on separate origins |
+| `FRONTEND_ORIGIN` | Express | Allowed frontend origin for cross-origin requests |
+| `TELEGRAM_MARKET_SOURCES` | Server | Comma-separated list of public Telegram channel URLs overriding the default market sources |
+| `GEMINI_API_KEY` | Server | Key for the optional chat endpoint |
+| `GEMINI_CHAT_MODEL` | Server | Chat model, defaulting to `gemini-2.5-flash` |
 
-- A Node web service for the backend API
-- A static site for the frontend
+The chat interface is disabled by default. These chat settings do not affect the rates API.
 
-The included [`render.yaml`](./render.yaml) creates both services. After the backend is deployed, set:
+</details>
 
-`VITE_API_BASE_URL=https://your-backend-service.onrender.com`
+---
 
-And set this on the backend:
-
-`FRONTEND_ORIGIN=https://your-frontend-site.onrender.com`
-
-The backend start command is:
-
-`npm run start:backend`
-
-You can test the backend health endpoint at:
-
-`/healthz`
-
-## Environment Variables
-
-- `GEMINI_API_KEY`
-  Optional. Only needed for the chat assistant backend route.
-- `GEMINI_CHAT_MODEL`
-  Optional. Defaults to `gemini-2.5-flash` for the backend chat route.
-- `VITE_API_BASE_URL`
-  Optional. Use this when your frontend and backend are hosted on different domains.
-- `FRONTEND_ORIGIN`
-  Optional but recommended for the backend when frontend and backend are on different domains.
-- `TELEGRAM_MARKET_SOURCES`
-  Optional comma-separated override for the Telegram market channels used by the backend.
-
-## Services
-
-### Frontend
-
-- Build command: `npm install && npm run build`
-- Publish directory: `dist`
-
-### Backend
-
-- Build command: `npm install`
-- Start command: `npm run start:backend`
-- Health check: `/healthz`
+Built by [Aran Sirwan](https://github.com/Vikhorz) · [MIT License](LICENSE)
