@@ -26,7 +26,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ t }) => {
   return (
     <button
       onClick={toggleTheme}
-      className="theme-surface-muted theme-border theme-text-primary theme-focus rounded-lg border p-2 transition-transform duration-200 hover:rotate-[15deg] focus:outline-none"
+      className="theme-surface-muted theme-border theme-text-primary theme-focus rounded-lg border p-2"
       aria-label={label}
       aria-pressed={isDarkMode}
       title={label}

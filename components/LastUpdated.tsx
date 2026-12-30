@@ -1,3 +1,4 @@
+import { Clock3 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import type { Translation } from '../types';
 import { getSnapshotAgeMs, isSnapshotStale } from '../utils/rateFreshness';
@@ -51,6 +52,7 @@ export const LastUpdated: React.FC<LastUpdatedProps> = ({ snapshotFetchedAt, loa
   return (
     <div className="freshness" title={formattedDate ? t.snapshotGeneratedAt(formattedDate) : undefined}>
       <span className={isStale || ageMs === null ? 'stale' : ''}>
+        <Clock3 size={15} aria-hidden="true" />
         {loading ? t.updatingRates : timeAgo === null ? t.snapshotAgeUnknown : t.rateSnapshotAge(timeAgo)}
       </span>
       {isStale && <small>{t.snapshotOlder}</small>}

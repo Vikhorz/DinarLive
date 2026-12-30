@@ -81,11 +81,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ currentLang,
     };
 
     return (
-        <div ref={wrapperRef} className="relative z-20">
+        <div ref={wrapperRef} className="relative z-20" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setIsOpen(false); }}>
             <button
                 ref={triggerRef}
                 onClick={() => setIsOpen(prev => !prev)}
-                className="theme-surface-muted theme-border theme-text-primary theme-focus flex items-center gap-2 rounded-lg border px-3 py-1.5 transition-colors duration-200 focus:outline-none"
+                className="theme-surface-muted theme-border theme-text-primary theme-focus flex items-center gap-2 rounded-lg border px-3 py-1.5 transition-colors duration-200"
                 aria-haspopup="true"
                 aria-expanded={isOpen}
                 aria-label={t.selectLanguage}
@@ -98,7 +98,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ currentLang,
 
             {isOpen && (
                 <div
-                    className="theme-surface-card theme-border absolute right-0 mt-2 w-40 origin-top-right rounded-lg border shadow-xl focus:outline-none transition-all duration-150 ease-out animate-scale-in"
+                    className="theme-surface-card theme-border absolute mt-2 w-40 border shadow-lg"
                     role="menu"
                     aria-orientation="vertical"
                     onKeyDown={handleMenuKeyDown}
@@ -111,7 +111,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ currentLang,
                                     menuItemRefs.current[index] = element;
                                 }}
                                 onClick={() => handleLanguageSelect(code)}
-                                className={`w-full text-left flex items-center justify-between px-4 py-2 text-sm ${
+                                className={`w-full text-start flex items-center justify-between px-4 py-2 text-sm ${
                                     currentLang === code
                                         ? 'font-bold theme-text-primary'
                                         : 'theme-text-primary'
@@ -125,13 +125,6 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ currentLang,
                     </div>
                 </div>
             )}
-            <style>{`
-              @keyframes scaleIn {
-                from { opacity: 0; transform: scale(0.95); }
-                to { opacity: 1; transform: scale(1); }
-              }
-              .animate-scale-in { animation: scaleIn 0.1s ease-out forwards; }
-            `}</style>
         </div>
     );
 };

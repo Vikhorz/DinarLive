@@ -124,6 +124,31 @@ describe('market dashboard', () => {
     expect(screen.getByRole('textbox')).toHaveValue('500');
   });
 
+  it('identifies the comparison day and lets keyboard users inspect each quote', () => {
+    render(<App />);
+    expect(screen.getByText(/vs Dec 15/)).toBeVisible();
+    const trend = screen.getByRole('slider', { name: t.rateHistoryTitle });
+    expect(trend).toHaveAttribute('aria-valuetext', 'Dec 16, 2026 · 146,000 IQD');
+    fireEvent.keyDown(trend, { key: 'ArrowLeft' });
+    expect(trend).toHaveAttribute('aria-valuetext', 'Dec 15, 2026 · 145,000 IQD');
+    fireEvent.keyDown(trend, { key: 'Escape' });
+    expect(trend).toHaveAttribute('aria-valuenow', '2');
+  });
+
+  it('places recorded quotes by calendar day and selects the nearest date across a gap', () => {
+    vi.mocked(useExchangeRate).mockReturnValue({
+      ...snapshot, rateHistory: [{ date: '2026-12-10', rate: 144000 }, ...snapshot.rateHistory],
+    });
+    render(<App />);
+    const plot = screen.getByRole('slider').parentElement!;
+    expect(screen.getByText('Dec 15').style.insetInlineStart).toMatch(/^83\.3/);
+    vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 120));
+    fireEvent.pointerMove(plot, { clientX: 190 });
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '1');
+    fireEvent.pointerMove(plot, { clientX: 500 });
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '2');
+  });
+
   it('draws the preview only with enough observations', () => {
     const view = render(<App />);
     expect(screen.getByRole('img', { name: t.rateHistoryTitle })).toBeInTheDocument();

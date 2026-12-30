@@ -151,6 +151,7 @@ export interface Translation {
   sendButton: string;
   assistantTyping: string;
   rateHistoryTitle: string;
+  comparedWith: (date: string) => string;
   historyPeriods: Record<'week' | 'month' | 'sixMonths' | 'year', string>;
   recordedDays: (count: number, total: number) => string;
   pausePrices: string;
